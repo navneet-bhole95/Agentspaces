@@ -8,3 +8,4 @@
 - [x] Verify an outer-host read-only Codex file read and denied hostile write in a disposable fixture.
 - [x] Build and smoke-test the coherent native-rootfs wrapper; launch the Tauri release app under Xvfb without modifying host system files.
 - [ ] Record tester's host-native E2E evidence and unresolved limitations, then hand back to supervisor.
+- [x] Write the nonbinding agent-collaboration proposal requested by the supervisor; distinguish tested prototype capabilities from future delivery options and list human approval questions.

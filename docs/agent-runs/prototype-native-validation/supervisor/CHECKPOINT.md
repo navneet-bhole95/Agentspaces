@@ -1,5 +1,5 @@
 # Supervisor — checkpoint
 
-Status:10-screen model complete and independently reviewed; awaiting human design review.
+Status: ten-screen v4 model and parent-mediated collaboration proposal are independently reviewed; awaiting human design review.
 
-All implementation/testing in this stage was delegated to GPT-6 Luna. Model, gallery, screenshots, portable ZIP and review evidence are under design/ide-model/. No production/native source changes in this stage. Root supervises publication to prototype branch. Next: incorporate user design feedback; connect approved design only after approval. Runtime Linux14/14 evidence remains separate.
+All product model/architecture work and its E2E review in this stage was delegated to GPT-6 Luna. Model, gallery, screenshots, current-only ZIP and review evidence are under design/ide-model/. UI checks passed 10/10 routes, 10/10 images, 7/7 interactions and 20/20 route/viewport checks. The proposal defines the UI, app-wide embedded Control Plane, and a parent/child message service; the default Pilot Task and global agent registry are proposed. Parent `record_qa_decision` is separate from message completion, Task acceptance, protected approval and integration. No production/native source changed. The UI/backend and MCP bridge await design approval and feasibility work. Runtime Linux14/14 evidence remains separate.

@@ -20,9 +20,13 @@
     <main class="main-pane">
       <header id="topbar" class="topbar"></header>
       <div id="view-content" class="view-content"></div>
-      <section id="terminal" class="terminal" aria-label="Agent terminal drawer"></section>
-      <footer class="statusbar"><div><span class="branch-glyph">⑂</span><b id="branch-name">task/session-state</b><span class="status-divider">│</span><span class="status-good">●</span> Task worktree <span class="status-divider">│</span> 2 repos</div><div><span class="status-good">●</span> Design data <span class="status-divider">│</span> TypeScript React <span class="status-divider">│</span> Ln 20, Col 27</div></footer>
+      <section id="terminal" class="terminal closed" aria-label="Problems and output drawer"></section>
+    <footer class="statusbar"><div><span class="branch-glyph">⑂</span><b id="branch-name">task/session-state</b><span class="status-divider">│</span><span class="status-good">●</span> Task worktree <span class="status-divider">│</span> 2 repos</div><div><span class="status-good">●</span> Design data <span class="status-divider">│</span> TypeScript React <span class="status-divider">│</span> Ln 20, Col 27</div></footer>
     </main>
+    <aside id="agent-dock" class="agent-dock" aria-label="Selected native CLI terminal">
+      <div class="dock-head"><div><span class="dock-eyebrow">NORTHSTAR · TASK SESSION</span><b>Agent Terminal</b></div><button data-action="dock-toggle" title="Hide terminal" aria-label="Hide terminal">›</button></div>
+      <div id="dock-agent-content" class="dock-agent-content"></div>
+    </aside>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <div id="palette" class="palette-backdrop" hidden></div>
   </div>

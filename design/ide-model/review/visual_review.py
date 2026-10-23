@@ -62,13 +62,13 @@ with sync_playwright() as p:
     page.locator('.rail-button[data-view="agents"]').click()
     initial_rows = page.locator('.agent-tree-row').count()
     levels = page.locator('.agent-name-text small').all_inner_texts()
-    assert initial_rows == 6 and any('depth 0' in x for x in levels) and any('depth 1' in x for x in levels) and any('depth 2' in x for x in levels), (initial_rows,levels)
+    assert initial_rows == 5 and any('depth 0' in x for x in levels) and any('depth 1' in x for x in levels) and any('depth 2' in x for x in levels), (initial_rows,levels)
     page.locator('.agent-tree-row .tree-toggle[data-value="Codex"]').click()
     collapsed_rows = page.locator('.agent-tree-row').count()
-    assert collapsed_rows == 4, collapsed_rows
+    assert collapsed_rows == 3, collapsed_rows
     page.locator('.agent-tree-row .tree-toggle[data-value="Codex"]').click()
     expanded_rows = page.locator('.agent-tree-row').count()
-    assert expanded_rows == 6, expanded_rows
+    assert expanded_rows == 5, expanded_rows
     page.locator('#view-content select[aria-label="Filter by runtime"]').select_option(label='Claude Code')
     filtered_names = page.locator('.agent-select').all_inner_texts()
     assert len(filtered_names)==2 and any('Claude' in x for x in filtered_names), filtered_names

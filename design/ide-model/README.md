@@ -1,26 +1,26 @@
 # AgentSpaces IDE design model
 
-This folder contains a static, interactive visual prototype of the approved 10-destination screen map. It is separate from the native application; all runtime, agent, policy, repository and verification records are illustrative and are not backend evidence.
+**Current design:** ten navigable, illustrative screens in a Prowl-inspired code-first IDE shell. One app window represents one fixed Space; Tasks are selected inside that window. The left activity rail contains ten destinations. The editor is central by default. The right dock is a native CLI terminal surface with a single agent selector, not a custom chat UI. It is explicitly marked as a static sample with no PTY connection; local typing is not sent anywhere.
 
-Open [gallery.html](gallery.html) for all ten labeled screenshots and direct links into the model. Start the standalone model at [workspace.html](workspace.html), or read the full navigation and journey inventory in [SCREEN_MAP.md](SCREEN_MAP.md).
+The Agent Tree rail destination presents the depth-0–2 supervision hierarchy in the center and synchronizes selection to the right terminal. Task details and agent context remain in Tasks and Agent Tree screens. The optional bottom drawer is for Problems/Output only. See [SCREEN_MAP.md](SCREEN_MAP.md), [REVISED_LAYOUT_PROPOSAL.md](REVISED_LAYOUT_PROPOSAL.md), and [AGENT_COLLABORATION.md](AGENT_COLLABORATION.md) for the navigation and proposed task-scoped agent-message design. All backend/runtime behavior remains unimplemented by this visual model.
 
-The responsive shell uses a VS Code-style activity rail, a togglable secondary sidebar, a persistent task/editor context, an Agent Tree with a selected-agent inspector, and a separate Codex/Claude terminal drawer. The model supports navigation, Agent Tree expand/collapse and filtering, result/task selection, inspector tabs, and sample state changes. Backend actions are labeled as illustrative or unavailable.
+[Open the screenshot gallery](gallery.html), [open the navigable design model](workspace.html), or download [the current-only v4 review package](ide-model-review-v4.zip). The v3 screenshots are archived and superseded because they showed a custom chat dock. The current v4 screenshots are listed below.
 
-## Review screenshots
+## Ten left-rail destinations
 
-All final review captures are 1600×1000 PNGs under `screenshots/v2/`:
+| # | Destination | Purpose | Screenshot | Model view |
+|---|---|---|---|---|
+| 1 | **Explorer** | Browse the selected Task’s multi-repository files with the editor as the central work surface. | [screenshots/v4/01-explorer.png](screenshots/v4/01-explorer.png) | [Open Explorer](workspace.html?view=explorer) |
+| 2 | **Search** | Find files, tasks, agents, approvals and activity in the current Space. | [screenshots/v4/02-search.png](screenshots/v4/02-search.png) | [Open Search](workspace.html?view=search) |
+| 3 | **Source Control** | Inspect per-repository changes, reviews and integration outcomes. | [screenshots/v4/03-source-control.png](screenshots/v4/03-source-control.png) | [Open Source Control](workspace.html?view=source) |
+| 4 | **Tasks** | Review objectives, acceptance criteria, repository worktrees and assignments. | [screenshots/v4/04-tasks.png](screenshots/v4/04-tasks.png) | [Open Tasks](workspace.html?view=tasks) |
+| 5 | **Agent Tree** | Supervise the depth-0–2 Space → Task → Agent hierarchy; selection focuses that agent’s right-side CLI terminal. | [screenshots/v4/05-agent-tree.png](screenshots/v4/05-agent-tree.png) | [Open Agent Tree](workspace.html?view=agents) |
+| 6 | **Inbox** | Handle exact-scope approvals, clarifications, review decisions and health alerts. | [screenshots/v4/06-inbox.png](screenshots/v4/06-inbox.png) | [Open Inbox](workspace.html?view=inbox) |
+| 7 | **Verification** | Inspect per-repository runs, results, logs and evidence. | [screenshots/v4/07-verification.png](screenshots/v4/07-verification.png) | [Open Verification](workspace.html?view=verification) |
+| 8 | **Product & Architecture** | Read versioned product intent, architecture boundaries and decisions. | [screenshots/v4/08-product-architecture.png](screenshots/v4/08-product-architecture.png) | [Open Product & Architecture](workspace.html?view=product) |
+| 9 | **Activity** | Follow a filtered timeline of task and agent events. | [screenshots/v4/09-activity.png](screenshots/v4/09-activity.png) | [Open Activity](workspace.html?view=activity) |
+| 10 | **Settings** | Inspect scoped runtime, policy, appearance and diagnostics settings. | [screenshots/v4/10-settings.png](screenshots/v4/10-settings.png) | [Open Settings](workspace.html?view=settings) |
 
-1. [Explorer](screenshots/v2/01-explorer.png)
-2. [Search](screenshots/v2/02-search.png)
-3. [Source Control](screenshots/v2/03-source-control.png)
-4. [Tasks](screenshots/v2/04-tasks.png)
-5. [Agent Tree](screenshots/v2/05-agent-tree.png)
-6. [Inbox](screenshots/v2/06-inbox.png)
-7. [Verification](screenshots/v2/07-verification.png)
-8. [Product & Architecture](screenshots/v2/08-product-architecture.png)
-9. [Activity](screenshots/v2/09-activity.png)
-10. [Settings](screenshots/v2/10-settings.png)
+## Validation boundary
 
-Earlier visual references remain in `screenshots/` as `coding-cockpit.png` and `approval-review.png`. An initial Agent Tree capture is retained as `screenshots/v2/agent-tree.png`; the final Agent Tree screenshot is `05-agent-tree.png`.
-
-The proposed screen map distinguishes tested revision-bound human decision records and basic close/reopen view persistence from unproven policy enforcement, native CLI permission mediation, process/worktree reconciliation and background handoff. This model does not claim those capabilities.
+Screenshots were rendered from the local static model at 1600×1000. The shell was checked at 1280×820 and 1600×1000 for all ten destinations. Selector changes and Agent Tree selection synchronize the selected agent/runtime/session identity. Browser testing confirms Agent Tree depth, collapse/expand, runtime filter and selection behavior, plus Task-scoped selector choices and per-Task selection persistence. No actual CLI process, PTY, message delivery, approval enforcement or backend is connected. The independent UI E2E review passed all ten routes, 20/20 viewport-route checks, 7/7 interaction groups and 10/10 gallery images. The agent-collaboration proposal is separately frozen by its architecture owner. No actual CLI process, PTY, message delivery, approval enforcement or backend is connected; the terminal remains an illustrative static design surface. See `review/visual_review.json` and `review/task_scope_review.json` for local browser checks.

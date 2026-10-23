@@ -1,5 +1,7 @@
 # Visual model review
 
+> **Superseded; not design acceptance.** This result applies to the previous v2 static model only. The later v3 persistent custom-chat dock was superseded by new user steering toward native CLI terminal interaction and an agent/session selector. I completed only an early visual scan of its Explorer screenshot; its full acceptance check did not finish. Do not use this report or the v3 screenshots as acceptance evidence.
+
 **Result: pass for the bounded navigation and layout review.** The ten-route static model loads from its actual files over HTTP, reaches every destination, and has working sidebar and Agent Tree interactions. No material visual or functional defects were found in this review.
 
 ## Evidence

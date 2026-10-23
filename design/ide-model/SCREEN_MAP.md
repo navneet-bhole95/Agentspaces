@@ -1,6 +1,6 @@
 # AgentSpaces screen map and navigation proposal
 
-**Status:** design recommendation for human review. This map records product requirements and current user steering; it does not claim these screens or behaviors are implemented. The static screenshots in this directory remain illustrative models. Production UI work remains gated on user approval.
+**Status:** reviewed navigation proposal; v4 screenshots and model are ready for independent E2E review. It records product requirements and user steering without claiming implementation. The right-side native CLI terminal placement is confirmed. The visual model is illustrative and does not demonstrate a connected PTY.
 
 ## Design inputs and decisions
 
@@ -8,33 +8,33 @@ This map was derived from `UX_PRODUCT_SPEC.md`, `ARCHITECTURE.md` (workspace, ag
 
 Confirmed product direction includes a standalone code-centric AgentSpaces desktop IDE; the task as the central unit of work; global repositories reused by task-owned worktrees; and the hierarchy **Space → Task → Repository Workspace → Agent** (D-026). Runtime session, turn, task review, approval, verification, and integration are separate lifecycles. The UI consumes authoritative state and must not claim enforcement itself.
 
-The latest user steering adds: expose screens from a VS Code-style left sidebar whose panels can be toggled; include a dedicated Agent Tree page; keep the code editor central by default; and use GPT-6 Luna for implementation. Prior accepted steering asks for a Prowl-informed attention model and screenshot review before production UI redesign. The visual model is illustrative and awaiting that approval.
+The latest user correction supersedes the prior custom chat-pane direction: there is no custom UI on top of Codex or Claude. One app window is bound to one Space, with Tasks inside it. The confirmed native CLI terminal is on the right with one agent selector; it has no custom chat or composer. The ten-item left rail remains the Space-scoped navigation proposal. Agent Tree is the full center hierarchy/supervision page and synchronizes its selected agent to the right terminal. See `REVISED_LAYOUT_PROPOSAL.md` and `AGENT_COLLABORATION.md` for the terminal boundary and proposed agent messaging model.
 
 ## Recommended shell and navigation
 
-Use a compact **activity rail** to switch the contents of a **secondary left sidebar**. Clicking the active rail icon again collapses or restores that sidebar. Keep the editor as the default center route. The sidebar is the navigation surface; utility panels and dialogs are not additional destinations.
+Use the proposed **10-item activity rail** to switch the contents of a **secondary left sidebar**. Clicking the active rail icon again collapses or restores that sidebar. A window is bound to one Space; task selection and all ten destinations stay inside that Space window. Keep the editor central. The selected agent/runtime session is operated in the right-side native CLI terminal. Do not design a custom chat pane. The Agent Tree is a left-rail destination for hierarchy and supervision.
 
 | Activity rail item | Secondary sidebar contents | Main center destination / behavior |
 |---|---|---|
-| **Explorer** (default) | Space switcher above the panel. Prioritize the selected Task's file tree, grouped by task-bound repositories/worktrees; keep files and folders immediately visible. Provide repository picker and quick links to current task context. | Editor is the default center view. Opening a source file selects/opens an editor document tab. Space and repository management are routes/dialogs, not extra rail icons. |
+| **Explorer** (default) | Fixed Space identity above the panel. Prioritize the selected Task's file tree, grouped by task-bound repositories/worktrees; keep files and folders immediately visible. Provide repository picker and quick links to current task context. | Editor is the default center view. Opening a source file selects/opens an editor document tab. Space and repository management are routes/dialogs, not extra rail icons. |
 | **Search** | Search field, filters and grouped results for spaces, tasks, files, agents, approvals and events | Results open the exact destination while preserving the current task and pane context for Back. |
 | **Source Control** | Per-repository task worktree changes, staged/unstaged/agent-submitted groupings and branch identity | Subviews: Changes, Reviews and Integration; integration result stays visible per repository. |
 | **Tasks** | Task list and task-local routes: Overview, Workspaces, Agents, Editor, Decisions and Activity | Opens the selected task route. Task selection establishes context without hiding repo/agent state. |
-| **Agent Tree** | Filters for Space, Task, runtime, attention and status; grouped tree with parent/child expanders and counts | Opens the full Agent Tree page and selected-agent inspector. This is a first-class dedicated screen, not just a compact status list. |
+| **Agent Tree** | Filters for Space, Task, runtime, attention and status; grouped tree with parent/child expanders and counts | Opens the full Agent Tree hierarchy in the center. Selecting an agent focuses its native CLI terminal session and exposes assignment, context provenance and operational records in an inspection view. This is the dedicated supervision destination; it does not replace the terminal as the agent interaction surface. |
 | **Inbox** | Prioritized filters and groups for policy approvals, native runtime prompts when safely supported, product/architecture decisions, review decisions and failures | Opens request or decision detail with exact task, agent, repo, operation, revision and evidence context. |
 | **Verification** | Task and repository selector; configured checks, runs, outcomes and evidence filters | Opens verification detail with evidence provenance and partial per-repo outcomes. |
 | **Product & Architecture** | Space selector and sections for Overview, Product Intent, Architecture, Decisions and Space Activity | Opens a versioned knowledge/planning view with source revision and proposal/review status. |
 | **Activity** | Scope and event filters for Space, Task, Agent, repo and event type | Opens a provenance-aware timeline. Selecting an event deep-links to its owning task, agent/session, repo, diff or approval. |
 | **Settings** (bottom/pinned) | Global, Space and Task scopes; Runtimes, Policies, Appearance/Keybindings, Data & Diagnostics | Opens scoped settings and previews effective values before save. Invalid values and precedence are explicit. |
 
-Recommended 10 rail destinations from supervisor review: Explorer, Search, Source Control, Tasks, Agent Tree, Inbox, Verification, Product & Architecture, Activity and Settings. Keep the rail icon-led with visible tooltips/accessible names and badges only for actionable attention. Use a resizable secondary sidebar of roughly 240px by default; clicking the selected item toggles it without changing the center route. Right inspector and bottom terminal drawer resize independently and persist per task. Spaces and the global repository registry are reached from the Space switcher/Explorer, not separate permanent icons.
+Recommended 10 rail destinations from supervisor review: Explorer, Search, Source Control, Tasks, Agent Tree, Inbox, Verification, Product & Architecture, Activity and Settings. Keep the rail icon-led with visible tooltips/accessible names and badges only for actionable attention. Use a resizable secondary sidebar of roughly 240px by default; clicking the selected item toggles it without changing the center route. The right-side native CLI terminal is the agent interaction surface and contains the selected runtime session input/output; do not add an assistant-style conversation pane or fake PTY. Preserve the fixed window Space, selected Task, agent/session and editor context across rail navigation. Open another window for a different Space; manage the global repository registry through Explorer/task setup, not a Space switcher.
 
 ### Sidebar hierarchy
 
 The Explorer panel presents the canonical working hierarchy:
 
 ```text
-Space switcher
+Window Space identity (fixed)
 ├── Space → Overview / Product Intent / Architecture / Decisions / Activity
 ├── Tasks → Task → Overview / Workspaces / Agents / Editor / Decisions / Activity
 │                     └── Repository Workspace (task-owned worktree + branch)
@@ -61,7 +61,7 @@ Each repository appears in a Task only as a task-owned Repository Workspace/work
 - **Global Repository Registry:** select local path → canonicalize → inspect Git identity, branch and dirty state → register. Repositories are reusable references, not Space-owned copies. Handle not-a-repo, bare repo, duplicate identity, moved/deleted path, permissions and dirty working tree. Attach registered repos to a Task and create task-owned worktrees through the Task flow.
 - **Register/attach repository dialogs:** show canonical identity and selected scope; distinguish global registration from attaching to a task. Never silently turn a dirty existing checkout into a task worktree.
 - **Window close, app quit and recovery:** distinguish closing a window, explicitly quitting the app and a crash/restart. Before full quit with live sessions, show actual handoff capability and affected agents; offer only a supported handoff, stop sessions, or cancel quit. Do not promise background survival without validated handoff. After crash/failed handoff, surface orphan-process, duplicate-session, worktree and data-corruption/migration reconciliation choices; do not replay uncertain privileged actions.
-- **Reopen / reconciliation:** restore selected Space, Task, repo, editor tabs, rail/sidebar/inspector/terminal state and pending attention. Reconcile session/worktree/process evidence before showing confident status; uncertain state is `Unknown` or `Reconciling` with an explanation.
+- **Reopen / reconciliation:** restore the fixed window Space, selected Task, repo, editor tabs, rail/sidebar/terminal visibility and pending attention. Reconcile session/worktree/process evidence before showing confident status; uncertain state is `Unknown` or `Reconciling` with an explanation.
 
 ### Space screens
 
@@ -77,7 +77,7 @@ Each repository appears in a Task only as a task-owned Repository Workspace/work
 
 - **Task Overview:** objective, acceptance criteria, selected repos/worktrees, assignments, attention, review/verification state and next human actions. No inferred completion from a finished CLI turn.
 - **Task Workspaces:** one row per attached repository with canonical name, task worktree path/branch, base revision, dirty/change state and integration state. Support repository switching without replacing task identity.
-- **Editor / Task Cockpit (default):** file tree grouped by repository; editor/document tabs; code-first central surface; optional right inspector; bottom terminal drawer with distinct per-agent/session selectors; explicit repo/worktree and branch identity.
+- **Editor / Task Cockpit (default):** file tree grouped by repository; editor/document tabs; code-first central surface; optional right inspector; right native CLI terminal with one agent selector; optional bottom Problems/Output drawer; explicit repo/worktree and branch identity.
 - **Task Agents:** task-scoped agent list and assignment summaries. Opens the Agent Tree pre-filtered to this task.
 - **Task Changes:** per-repo diff and provenance for human edits, agent edits, staged/unstaged and submitted changes. Preserve the baseline and show stale snapshots.
 - **Task Reviews:** change set, reviewers, architecture impact, acceptance criteria, comments/decision and review status. Review acceptance remains distinct from integration.
@@ -128,11 +128,11 @@ For `awaiting_input`, show the typed reason and its matching action: native CLI 
 
 - Selecting a task establishes a task context. Selecting a repository changes only the active task repository/worktree; it does not silently switch tasks.
 - Opening a source file creates/selects a document tab. Tabs are documents, not global destinations; tabs can be grouped per repo while retaining repo identity.
-- The terminal drawer is a persistent panel with a distinct session selector. Selecting an agent focuses that session; it does not start, stop or authorize it. Preserve scrollback/selection where supported and label the task/worktree.
-- The right inspector is contextual. It can show task, agent, approval, file or change details, but is not a separate top-level screen.
+- The right terminal dock is a persistent panel with one agent selector; runtime and session are derived from the selected agent. Selecting an agent focuses that session; it does not start, stop or authorize it. Preserve scrollback/selection where supported and label the task/worktree. The optional bottom drawer contains Problems/Output only, never a duplicate CLI session.
+- The CLI terminal is the only interactive agent surface. It shows the selected agent, runtime, session and task; focusing a session does not launch or authorize it. Agent Tree and Inbox expose structured status, assignments, approvals and message/request records, not a live chat. Proposed agent-to-agent communication uses typed task-scoped Control Plane message/request/reply records delivered only through a supported new CLI invocation at a safe turn boundary; see `AGENT_COLLABORATION.md`. Do not scrape terminal output or inject commands to simulate peer messaging.
 - Inbox, Search and Activity deep links open the owning Task → Repository Workspace → file/diff/terminal or request, and establish a Back target that restores prior route, selected tree row, tabs, panel widths and terminal session.
 - The global command palette (`Cmd/Ctrl+K`) searches/navigates to Space, Task, repo/file, Agent, approval and command. Escape closes an overlay without discarding the current work context.
-- Persist active Space/Task/repo, document tabs, sidebar destination/collapse state, split sizes, inspector and terminal drawer/session per task. On restart, reconcile authoritative backend state before restoring actionable controls.
+- Persist the fixed Space identity per window, selected Task/repo/file, left sidebar destination/collapse state, right terminal visibility, selected agent/runtime/session and document tabs per task. On restart, reconcile authoritative backend state before restoring actionable controls.
 
 ## Journeys the screen map must support
 
@@ -168,8 +168,6 @@ All views need keyboard-focus visibility, screen-reader labels, reduced-motion b
 
 This is a screen/navigation recommendation, not approval of a new architecture or implementation. Product and architecture specifications describe required behavior, while `MODULE_DESIGN.md` remains a proposal. Per the current prototype validation handoff, basic close/reopen view-state persistence and revision-bound human decision records have been exercised, alongside core UI/worktree/approval/diff flows. That evidence does **not** establish policy enforcement at execution time or native CLI permission mediation. Full process/worktree reconciliation, orphan recovery, background supervisor handoff, and crash recovery remain unproven. The screenshots in this folder do not demonstrate the full screen map, real editor semantics, operational capability, sandbox guarantees, or live attention accuracy. Agent Tree hierarchy/intervention, full Verification/Integration flows, context package preview/receipt and settings precedence remain unimplemented in the current prototype unless separately evidenced. Keep every claim scoped to tested evidence and source-of-truth records.
 
-## Review points
+## Current design review
 
-1. Review the recommended 10-destination rail and the separation of task navigation from repo/file navigation.
-2. Review whether “Product & Architecture” is the clearest name for the Space knowledge panel.
-3. Review whether the setup, context-preview and close/recovery flows expose enough detail before updated screenshots or implementation.
+The one-window-per-Space hierarchy and right-side terminal-only interaction are confirmed. `screenshots/v3/` shows a superseded custom chat pane; current illustrative captures are in `screenshots/v4/`. The right terminal is a static design sample and is not a connected PTY or runtime evidence. Task selection scopes the terminal agent selector; the model remembers the last selected agent per Task and shows an explicit empty state where no agent is assigned.

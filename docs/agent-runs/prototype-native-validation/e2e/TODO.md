@@ -11,3 +11,7 @@
 - [x] Review the emerging `SCREEN_MAP.md` against UX and architecture coverage; send read-only findings to ui-model and root.
 - [x] Record the screen-map review and completed 14/14 runtime proof in operational checkpoint.
 - [x] Inspect the complete 10-destination static visual model; verify reachability, toggles/context, tree hierarchy/filter, content labels, live asset loading and layout at both target viewports; report defects without edits.
+- [x] Mark the v2/v3 visual models superseded/not accepted after user steering; do not package or claim their screenshots as final design evidence.
+- [x] Review the agent-collaboration protocol proposal for lifecycle, capability honesty, authority and context boundaries.
+- [x] Independently review the frozen v4 right-side native CLI terminal + agent/session selector model; verify all destinations, Task/agent state, truthful no-PTY scope, actual asset loading, screenshots, and both viewports.
+- [x] Recheck the collaboration proposal's explicit parent QA-decision action, exact scope, separate durable event and authorization after the architecture owner update.

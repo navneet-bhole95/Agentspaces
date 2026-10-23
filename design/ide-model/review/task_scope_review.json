@@ -1,0 +1,10 @@
+{
+  "task_switches": [
+    "Review workspace events -> Git inspector",
+    "Add runtime capability view -> explicit no-agent empty state",
+    "Review workspace events selection restored",
+    "Persist task sessions -> UI reviewer"
+  ],
+  "selector_options_scoped": true,
+  "task_session_matches": true
+}
