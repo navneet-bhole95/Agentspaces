@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentSpaces · IDE design model</title>
+  <link rel="stylesheet" href="model.css" />
+</head>
+<body>
+  <div class="model-flag">DESIGN MODEL <span>Illustrative data · not runtime evidence</span></div>
+  <div class="app">
+    <nav class="activity" aria-label="Primary navigation">
+      <div class="brand">A<span>·</span></div>
+      <button class="act current" aria-label="Workspace">▤</button><button class="act" aria-label="Search">⌕</button><button class="act" aria-label="Source control">⑂</button><button class="act" aria-label="Agents">◉<b>2</b></button>
+      <div class="activity-spacer"></div><button class="act" aria-label="Settings">⚙</button><div class="avatar">JD</div>
+    </nav>
+    <aside class="files">
+      <div class="space-switch"><span class="space-glyph">N</span><div><small>SPACE</small><strong>Northstar</strong></div><span class="chev">⌄</span></div>
+      <div class="task-crumb"><span>Tasks</span><span>/</span><b>Persist task sessions</b></div>
+      <div class="tree-title"><span>EXPLORER</span><button>···</button></div>
+      <div class="task-group"><span class="caret">⌄</span><span class="task-icon">◫</span><span>Persist task sessions</span><span class="task-count">2</span></div>
+      <div class="repo-label"><span class="caret">⌄</span><span class="repo-icon">⑂</span><b>agentspaces</b><span class="branch-mini">task/session-state</span></div>
+      <div class="tree-indent">
+        <div class="folder"><span>⌄</span><span class="folder-icon">▰</span>native-prototype</div>
+        <div class="folder child"><span>⌄</span><span class="folder-icon">▰</span>src</div>
+        <div class="file active"><span class="file-icon ts">TS</span>main.tsx <i>M</i></div>
+        <div class="file"><span class="file-icon css">#</span>style.css <i>M</i></div>
+        <div class="file"><span class="file-icon rs">R</span>lib.rs</div>
+        <div class="folder"><span>›</span><span class="folder-icon">▰</span>docs</div>
+        <div class="file"><span class="file-icon md">M</span>CHECKPOINT.md</div>
+      </div>
+      <div class="repo-label second"><span class="caret">›</span><span class="repo-icon">⑂</span><b>northstar-api</b><span class="change-count">1</span></div>
+      <div class="file nested"><span class="file-icon ts">TS</span>src/session/repository.ts</div>
+      <div class="side-bottom">
+        <div class="side-section"><span class="caret">›</span><span>OUTLINE</span></div>
+        <div class="side-section"><span class="caret">›</span><span>TIMELINE</span></div>
+        <div class="workspace-label"><span class="dot green"></span><div><small>WORKTREE</small><strong>task/session-state</strong></div></div>
+      </div>
+    </aside>
+    <main class="workbench">
+      <header class="topline"><div class="breadcrumbs"><span>agentspaces</span><em>›</em><span>native-prototype</span><em>›</em><b>src/main.tsx</b></div><div class="top-actions"><span class="task-state"><i></i> IN PROGRESS</span><button class="key">⌘ K</button><button class="dots">···</button></div></header>
+      <div class="tabs"><div class="tab selected"><span class="file-icon ts">TS</span>main.tsx <span class="dirty">●</span><button>×</button></div><div class="tab"><span class="file-icon css">#</span>style.css <button>×</button></div><div class="tab"><span class="file-icon md">M</span>CHECKPOINT.md <button>×</button></div><div class="tab-add">+</div><div class="editor-actions">⌁　↗　···</div></div>
+      <section class="editor" aria-label="Illustrative code editor">
+        <div class="code-meta"><span>main.tsx</span><span>TypeScript React&nbsp; · &nbsp;UTF-8&nbsp; · &nbsp;LF</span></div>
+        <div class="code-lines">
+          <div><span class="ln">1</span><code><span class="kw">import</span> { <span class="fn">useMemo</span>, <span class="fn">useState</span> } <span class="kw">from</span> <span class="str">'react'</span>;</code></div>
+          <div><span class="ln">2</span><code><span class="kw">import</span> { <span class="type">Session</span>, <span class="type">SessionEvent</span> } <span class="kw">from</span> <span class="str">'./types'</span>;</code></div>
+          <div><span class="ln">3</span><code><span class="kw">import</span> { <span class="fn">readSessionEvents</span> } <span class="kw">from</span> <span class="str">'./repository'</span>;</code></div>
+          <div><span class="ln">4</span><code></code></div>
+          <div><span class="ln">5</span><code><span class="kw">type</span> <span class="type">SessionViewProps</span> = {</code></div>
+          <div><span class="ln">6</span><code>  <span class="prop">sessionId</span>: <span class="type">string</span>;</code></div>
+          <div><span class="ln">7</span><code>  <span class="prop">onEvent</span>: (<span class="prop">event</span>: <span class="type">SessionEvent</span>) =&gt; <span class="type">void</span>;</code></div>
+          <div><span class="ln">8</span><code>};</code></div>
+          <div><span class="ln">9</span><code></code></div>
+          <div class="line-focus"><span class="ln">10</span><code><span class="kw">export function</span> <span class="fn">SessionView</span>({ <span class="prop">sessionId</span>, <span class="prop">onEvent</span> }: <span class="type">SessionViewProps</span>) {</code></div>
+          <div><span class="ln">11</span><code>  <span class="kw">const</span> [<span class="prop">session</span>, <span class="fn">setSession</span>] = <span class="fn">useState</span>&lt;<span class="type">Session</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);</code></div>
+          <div><span class="ln">12</span><code>  <span class="kw">const</span> [<span class="prop">events</span>, <span class="fn">setEvents</span>] = <span class="fn">useState</span>&lt;<span class="type">SessionEvent</span>[]&gt;([]);</code></div>
+          <div><span class="ln">13</span><code></code></div>
+          <div><span class="ln">14</span><code>  <span class="fn">useEffect</span>(() =&gt; {</code></div>
+          <div><span class="ln">15</span><code>    <span class="kw">let</span> <span class="prop">live</span> = <span class="kw">true</span>;</code></div>
+          <div><span class="ln">16</span><code>    <span class="kw">const</span> <span class="prop">cursor</span> = <span class="prop">session</span>?.<span class="prop">eventCursor</span> ?? <span class="num">0</span>;</code></div>
+          <div><span class="ln">17</span><code></code></div>
+          <div><span class="ln">18</span><code>    <span class="fn">readSessionEvents</span>(<span class="prop">sessionId</span>, { <span class="prop">after</span>: <span class="prop">cursor</span> })</code></div>
+          <div><span class="ln">19</span><code>      .<span class="fn">then</span>((<span class="prop">batch</span>) =&gt; {</code></div>
+          <div class="line-focus"><span class="ln">20</span><code>        <span class="kw">if</span> (!<span class="prop">live</span>) <span class="kw">return</span>;</code><span class="inline-note">↳ selected line</span></div>
+          <div><span class="ln">21</span><code>        <span class="fn">setEvents</span>((<span class="prop">current</span>) =&gt; <span class="fn">mergeById</span>(<span class="prop">current</span>, <span class="prop">batch</span>));</code></div>
+          <div><span class="ln">22</span><code>        <span class="prop">batch</span>.<span class="fn">forEach</span>(<span class="prop">onEvent</span>);</code></div>
+          <div><span class="ln">23</span><code>      })</code></div>
+          <div><span class="ln">24</span><code>      .<span class="fn">catch</span>((<span class="prop">error</span>) =&gt; {</code></div>
+          <div><span class="ln">25</span><code>        <span class="fn">reportReadFailure</span>(<span class="prop">sessionId</span>, <span class="prop">error</span>);</code></div>
+          <div><span class="ln">26</span><code>      });</code></div>
+          <div><span class="ln">27</span><code></code></div>
+          <div><span class="ln">28</span><code>    <span class="kw">return</span> () =&gt; { <span class="prop">live</span> = <span class="kw">false</span>; };</code></div>
+          <div><span class="ln">29</span><code>  }, [<span class="prop">sessionId</span>, <span class="prop">onEvent</span>]);</code></div>
+          <div><span class="ln">30</span><code></code></div>
+          <div><span class="ln">31</span><code>  <span class="kw">return</span> &lt;<span class="tag">SessionPanel</span> <span class="prop">session</span>={<span class="prop">session</span>} <span class="prop">events</span>={<span class="prop">events</span>} /&gt;;</code></div>
+          <div><span class="ln">32</span><code>}</code></div>
+        </div>
+      </section>
+      <section class="terminal">
+        <div class="terminal-head"><div class="terminal-tabs"><b>TERMINAL</b><span>PROBLEMS <i>0</i></span><span>OUTPUT</span><span>DEBUG CONSOLE</span></div><div class="terminal-actions"><span class="session-chip codex"><i></i> Codex <small>task workspace</small></span><span class="session-chip claude"><i></i> Claude <small>northstar-api</small></span><button>⌃</button><button>×</button></div></div>
+        <div class="terminal-body"><div class="terminal-label"><span class="prompt">❯</span><b>Codex</b><span class="term-muted">· turn 14 · task/session-state</span></div><div><span class="term-muted">›</span> Reviewing event cursor handling and deduplication.</div><div><span class="term-muted">›</span> <span class="term-ok">Updated session view</span> to ignore events after unmount.</div><div class="terminal-prompt"><span>›</span> <i></i></div></div>
+      </section>
+      <footer class="statusbar"><div><span class="branch-icon">⑂</span> task/session-state <span class="status-sep">│</span> <span class="sync">↻</span> 0 <span class="plus">＋</span> 3</div><div><span class="status-ok">●</span> Worktree verified <span class="status-sep">│</span> Ln 20, Col 27 <span class="status-sep">│</span> Spaces: 2</div></footer>
+    </main>
+    <aside class="inspector">
+      <div class="inspector-title"><span>ACTIVE AGENTS</span><button>···</button></div>
+      <div class="attention"><span class="attention-icon">!</span><div><b>Needs your attention</b><small>1 request · 1 agent waiting</small></div><span class="attention-count">1</span></div>
+      <div class="group-label">PERSIST TASK SESSIONS <span>2</span></div>
+      <div class="agent selected-agent"><div class="agent-mark codex-mark">C</div><div class="agent-detail"><div><b>Codex</b><span class="working">● Working</span></div><small>Turn 14 · native-prototype</small><small class="agent-branch">⑂ task/session-state</small></div><button>···</button></div>
+      <div class="agent waiting-agent"><div class="agent-mark claude-mark">✳</div><div class="agent-detail"><div><b>Claude</b><span class="waiting">● Needs you</span></div><small>Protected file request</small><small class="agent-branch">northstar-api · #AR-284</small></div><button>···</button></div>
+      <div class="approval-card"><div class="approval-top"><span class="approval-icon">◇</span><span>PROTECTED FILE APPROVAL</span><span class="risk">REVIEW</span></div><h3>Update session contract</h3><p>Claude requests a scoped change to the shared session event schema.</p><div class="request-path"><span class="file-icon ts">TS</span><code>src/contracts/session.ts</code></div><div class="request-meta"><span>Request <b>#AR-284</b></span><span>Revision <b>4f3a2c1</b></span></div><button class="review-button" onclick="location.href='approval.html'">Inspect changes <span>↗</span></button><div class="scope-note">Grant applies only to this file and proposal revision.</div></div>
+      <div class="inspector-section"><div class="section-title">TASK CONTEXT <button>⌄</button></div><div class="context-item"><span>OBJECTIVE</span><p>Persist task and session state across app restarts.</p></div><div class="context-grid"><div><span>REPOS</span><b>2 attached</b></div><div><span>CHANGED</span><b>3 files</b></div></div></div>
+      <div class="inspector-foot"><span class="source-dot"></span> Status from session events <span class="confidence">Observed</span></div>
+    </aside>
+  </div>
+</body>
+</html>

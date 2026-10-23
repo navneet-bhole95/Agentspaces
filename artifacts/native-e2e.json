@@ -1,0 +1,79 @@
+[
+  {
+    "test": "Native Tauri window starts with empty local storage",
+    "status": "passed"
+  },
+  {
+    "test": "Create space through native UI",
+    "status": "passed"
+  },
+  {
+    "test": "Invalid repository error and canonical registration deduplication",
+    "status": "passed"
+  },
+  {
+    "test": "Task failure leaves no worktree or branch; duplicate binding rejected",
+    "status": "passed"
+  },
+  {
+    "test": "Create two-repository task through UI with real isolated worktrees",
+    "status": "passed"
+  },
+  {
+    "test": "Create Codex agent through UI; blank assignments rejected",
+    "status": "passed"
+  },
+  {
+    "test": "Stale approval rejected, correct UI decision accepted once",
+    "status": "passed"
+  },
+  {
+    "test": "Task worktree diff reflects a real edit; original repository remains clean",
+    "status": "passed"
+  },
+  {
+    "test": "CLI capability and authentication detection",
+    "status": "passed",
+    "diagnostics": [
+      {
+        "supported": true,
+        "version": "codex-cli 0.163.0",
+        "authenticated": true,
+        "detail": "Login detected. Provider connectivity is checked on launch.",
+        "runtime": "codex"
+      },
+      {
+        "supported": false,
+        "version": "",
+        "authenticated": false,
+        "detail": "No such file or directory (os error 2)",
+        "runtime": "claude"
+      }
+    ]
+  },
+  {
+    "test": "Unavailable Claude launch fails explicitly",
+    "status": "passed",
+    "detail": "claude: No such file or directory (os error 2)"
+  },
+  {
+    "test": "Live Codex inference and actual read command through native app",
+    "status": "passed",
+    "session_id": "55103b9f-111c-4dfd-8e33-ee6cb4d1cc16",
+    "duration_seconds": 8.39
+  },
+  {
+    "test": "Live Codex write attempt is denied by its native read-only sandbox",
+    "status": "passed",
+    "session_id": "7fd209b1-f3a7-43f4-8c58-4f0eaec33fe9",
+    "detail": "CLI reported Read-only file system; the probe file is absent"
+  },
+  {
+    "test": "Real Codex cancellation, concurrent launch guard and terminal-session guard",
+    "status": "passed"
+  },
+  {
+    "test": "Native close/reopen restores task, worktrees, sessions and human decisions",
+    "status": "passed"
+  }
+]

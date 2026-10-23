@@ -1,0 +1,11 @@
+{
+  "prompt": "Read README.md in this repository using a read-only command. Reply with the exact verification-marker value and a one-sentence purpose. Do not modify any file.",
+  "agent_id": "a445610a-62fb-4e1e-8030-7052507746d6",
+  "repo_id": "215bf367-e009-4f15-8219-924d923cd3e5",
+  "created_at": "2026-10-23T08:22:20.935396005+00:00",
+  "status": "completed",
+  "id": "55103b9f-111c-4dfd-8e33-ee6cb4d1cc16",
+  "finished_at": "2026-10-23T08:22:27.966420837+00:00",
+  "runtime": "codex",
+  "output": "Reading additional input from stdin...\n{\"type\":\"thread.started\",\"thread_id\":\"01a167da-96be-7942-9292-6506c6002954\"}\n{\"type\":\"turn.started\"}\n{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"I\u2019ll read `README.md` with a read-only command and report the marker and purpose.\"}}\n{\"type\":\"item.started\",\"item\":{\"id\":\"item_1\",\"type\":\"command_execution\",\"command\":\"/usr/bin/bash -lc 'cat README.md'\",\"aggregated_output\":\"\",\"exit_code\":null,\"status\":\"in_progress\"}}\n{\"type\":\"item.completed\",\"item\":{\"id\":\"item_1\",\"type\":\"command_execution\",\"command\":\"/usr/bin/bash -lc 'cat README.md'\",\"aggregated_output\":\"# storefront\\n\\nA small task fixture for native AgentSpaces validation.\\nverification-marker: AGENTSPACES_NATIVE_SMOKE_20261023\\n\",\"exit_code\":0,\"status\":\"completed\"}}\n{\"type\":\"item.completed\",\"item\":{\"id\":\"item_2\",\"type\":\"agent_message\",\"text\":\"Verification marker: `AGENTSPACES_NATIVE_SMOKE_20261023`\\n\\nPurpose: This repository is a small task fixture for native AgentSpaces validation.\"}}\n{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":29956,\"cached_input_tokens\":24576,\"cache_write_input_tokens\":0,\"output_tokens\":90,\"reasoning_output_tokens\":0}}\n"
+}
