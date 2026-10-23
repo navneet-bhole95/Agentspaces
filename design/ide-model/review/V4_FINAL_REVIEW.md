@@ -8,10 +8,10 @@ The model was served from a temporary loopback HTTP server and opened by Chromiu
 
 | File | SHA-256 |
 |---|---|
-| `workspace.html` | `b397e671cf41a450007347e4e190296ef9bf5e51a40e8569cf1d41bfc0aa7436` |
-| `workspace.css` | `ce79f1228065d6de70707a71a61d1c8b194689796e56cb26394787b4c4999079` |
-| `workspace.js` | `b5d79999cca679285f86f7ab5a8ec4cc6d19133b77af21b6656010524171f0ce` |
-| `gallery.html` | `ed83eb7d9b7c59e6e97931e706209b63388cab9b9a9c4e1feaddea9600124630` |
+| `workspace.html` | `25d122f231f41f3a2da3066027cccee4c20e292c33775c0c2f942e500c3db62a` |
+| `workspace.css` | `3d38b10b6e4b119d2ae037a068bf00c1838f663e12f0db9cfff32a0ed0041096` |
+| `workspace.js` | `3e291e4a034cb23cbd1bf197fe0d063edd33d4c0812a1b58d6d167bfcee1a1de` |
+| `gallery.html` | `016e52e2e46983f160f777f81e6fea069514b6a468cb15bffdaffcc0b858ce43` |
 
 All ten left-rail routes opened non-empty screens: Explorer, Search, Source Control, Tasks, Agent Tree, Inbox, Verification, Product & Architecture, Activity, and Settings. All ten matching gallery images loaded at 1600px natural width and linked to the corresponding view.
 
@@ -32,9 +32,15 @@ Seven interaction groups passed: the selected Task scopes the agent selector; sw
 
 The right side contains exactly one terminal-shaped panel. The bottom output drawer contains no duplicate native terminal. There is no chat composer or textarea. The terminal notice states “no PTY connected,” local typing only, and that no command is sent. The static Space indicator is a noninteractive element with accessible text “Fixed Space for this window: Northstar”; no Space-switch button or action is present.
 
+### Source Control task-scope recheck
+
+The final Source Control screen puts the active Task banner and selector above its repo groups. Independent browser checks covered all three Tasks across Changes, Reviews and Integration: each subview's repo rows/outcomes, review summary, branch indicator and repository count follow the selected Task. Switching Tasks resets to that Task's valid first repo/file. Selecting another file updates its highlight and unified diff (including `main.tsx` → `style.css` and `cursor.rs` → `replay.rs`). Branch/worktree metadata remains collapsed under “Repository workspace details,” below the primary status and diff. The right terminal selector continues to focus that Task's assigned agent or shows the disabled empty state. Both viewport checks passed. Detailed evidence: [`source_control_review.json`](source_control_review.json) and [`source_control_review.py`](source_control_review.py); final screenshot: [03-source-control.png](../screenshots/v4/03-source-control.png).
+
 All ten route layouts were checked at 1600×1000 and 1280×820: **20/20 passed** global-width, center-pane, dock-width, and screen-overflow checks. There were no browser exceptions. The final Explorer image was recaptured with the pointer away from the rail so the full fixed-Space label is unobscured. Gallery and route evidence is in [`http_review_v4.json`](http_review_v4.json); the executable probe is [`http_review_v4.py`](http_review_v4.py). The final gallery screenshot set is under [`screenshots/v4`](../screenshots/v4/), with an overview at [`contact-sheet-v4-final.jpg`](contact-sheet-v4-final.jpg).
 
 The page makes remote Google Fonts requests. That is a presentation dependency only; no app backend or runtime API was contacted. Sample content is illustrative and the model correctly disclaims PTY and command execution.
+
+The current-only archive [`ide-model-review-v4.zip`](../ide-model-review-v4.zip) has SHA-256 `e6cb58bbbc1be8633ee6c2f9ea7120f173749bf8c2d8c0a290c4a20d20c34c07`; its 18 entries contain the current eight model/docs/gallery files and exactly the ten `screenshots/v4/*.png` files. I compared embedded hashes for the updated workspace JS/CSS, gallery, README, screen map, collaboration proposal, and Source Control screenshot against the current files; they match.
 
 ## Collaboration proposal review
 

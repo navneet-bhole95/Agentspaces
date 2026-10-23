@@ -190,8 +190,8 @@
       "body": 1600,
       "center": {
         "x": 298,
-        "width": 669,
-        "right": 967
+        "width": 712,
+        "right": 1010
       },
       "dock": {
         "x": 1235,
@@ -389,13 +389,13 @@
       "doc": 1280,
       "body": 1280,
       "center": {
-        "x": 269.78125,
-        "width": 698.125,
-        "right": 967.90625
+        "x": 269.765625,
+        "width": 698.15625,
+        "right": 967.921875
       },
       "dock": {
-        "x": 967.90625,
-        "width": 312.09375,
+        "x": 967.921875,
+        "width": 312.078125,
         "right": 1280
       },
       "screenClient": 698,
@@ -440,8 +440,8 @@
       "body": 1280,
       "center": {
         "x": 258,
-        "width": 517,
-        "right": 775
+        "width": 527,
+        "right": 785
       },
       "dock": {
         "x": 990,
@@ -653,7 +653,7 @@
     },
     {
       "label": "Source Control",
-      "purpose": "Inspect per-repository changes, reviews and integration outcomes.",
+      "purpose": "Select the active Task, then inspect its per-repository Changes, Reviews and Integration; status follows the Task.",
       "alt": "Source Control design screen",
       "screenshot": "screenshots/v4/03-source-control.png",
       "route": "workspace.html?view=source",

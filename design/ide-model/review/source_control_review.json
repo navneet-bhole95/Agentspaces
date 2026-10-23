@@ -1,0 +1,97 @@
+{
+  "http": {
+    "workspace": 200,
+    "css_loaded": true,
+    "js_loaded": true
+  },
+  "tasks": [
+    {
+      "task": "Persist task sessions",
+      "id": "TASK-184",
+      "repos": [
+        "agentspaces",
+        "northstar-api"
+      ],
+      "review_repos": "Source Control\nReview queue\nRequest review\nACTIVE TASK \u00b7 NORTHSTAR\nPersist task sessions\nTASK-184 \u00b7 Persist task and session state across app restarts.\nTASK\nPersist task sessions \u00b7 TASK-184\nReview workspace events \u00b7 TASK-179\nAdd runtime capability view \u00b7 TASK-172\nCHANGES\nREVIEWS\nINTEGRATION\nSUBMITTED CHANGE SETS \u00b7 Persist task sessions\nC\nPersist session event cursor\nCodex \u00b7 2 repos \u00b7 3 files\nReady for review\n\u2733\nAdd session provenance fields\nClaude \u00b7 northstar-api \u00b7 1 file\nNeeds approval\nREVIEW SUMMARY \u00b7 TASK-184\n\nReview this Task\u2019s repository status, acceptance criteria and verification evidence before accepting.\n\nARCHITECTURE IMPACT\nSession event contract\nVERIFICATION\n42 passed \u00b7 1 pending\nRequest changes\nAccept review\nREVIEW STATUS\nReview and integration are separate\nAcceptance records the reviewer decision. It does not merge or mark the task verified.\nReviewer\nJordan Davis\nChange set\nTASK-184 \u00b7 current\nRepos\n2 \u00b7 tracked separately",
+      "integration_repos": [
+        "agentspaces",
+        "northstar-api"
+      ],
+      "agent": "UI reviewer",
+      "status_branch": "task/session-state",
+      "status_repo_count": "2 repositories",
+      "file_selection": {
+        "initial": "main.tsx",
+        "after_click": "style.css \u00b7 agentspaces\nUnified diff \u00b7 67bd901 \u2192 illustrative proposal"
+      },
+      "worktree_details_collapsed": true,
+      "pass": true
+    },
+    {
+      "task": "Review workspace events",
+      "id": "TASK-179",
+      "repos": [
+        "event-store"
+      ],
+      "review_repos": "Source Control\nReview queue\nRequest review\nACTIVE TASK \u00b7 NORTHSTAR\nReview workspace events\nTASK-179 \u00b7 Make repository events attributable and resumable.\nTASK\nPersist task sessions \u00b7 TASK-184\nReview workspace events \u00b7 TASK-179\nAdd runtime capability view \u00b7 TASK-172\nCHANGES\nREVIEWS\nINTEGRATION\nSUBMITTED CHANGE SETS \u00b7 Review workspace events\nC\nReview event replay cursor\nGit inspector \u00b7 event-store \u00b7 2 files\nReady for review\nREVIEW SUMMARY \u00b7 TASK-179\n\nReview this Task\u2019s repository status, acceptance criteria and verification evidence before accepting.\n\nARCHITECTURE IMPACT\nEvent cursor ordering\nVERIFICATION\n12 passed \u00b7 1 pending\nRequest changes\nAccept review\nREVIEW STATUS\nReview and integration are separate\nAcceptance records the reviewer decision. It does not merge or mark the task verified.\nReviewer\nJordan Davis\nChange set\nTASK-179 \u00b7 current\nRepos\n1 \u00b7 tracked separately",
+      "integration_repos": [
+        "event-store"
+      ],
+      "agent": "Git inspector",
+      "status_branch": "task/event-cursor",
+      "status_repo_count": "1 repository",
+      "file_selection": {
+        "initial": "cursor.rs",
+        "after_click": "replay.rs \u00b7 event-store\nUnified diff \u00b7 38ad120 \u2192 illustrative proposal"
+      },
+      "worktree_details_collapsed": true,
+      "pass": true
+    },
+    {
+      "task": "Add runtime capability view",
+      "id": "TASK-172",
+      "repos": [
+        "agentspaces"
+      ],
+      "review_repos": "Source Control\nReview queue\nRequest review\nACTIVE TASK \u00b7 NORTHSTAR\nAdd runtime capability view\nTASK-172 \u00b7 Show honest CLI capabilities by platform and adapter.\nTASK\nPersist task sessions \u00b7 TASK-184\nReview workspace events \u00b7 TASK-179\nAdd runtime capability view \u00b7 TASK-172\nCHANGES\nREVIEWS\nINTEGRATION\nSUBMITTED CHANGE SETS \u00b7 Add runtime capability view\nC\nRuntime capability matrix\nCodex \u00b7 agentspaces \u00b7 1 file\nDraft\nREVIEW SUMMARY \u00b7 TASK-172\n\nReview this Task\u2019s repository status, acceptance criteria and verification evidence before accepting.\n\nARCHITECTURE IMPACT\nCLI capability contract\nVERIFICATION\n5 checks \u00b7 1 pending\nRequest changes\nAccept review\nREVIEW STATUS\nReview and integration are separate\nAcceptance records the reviewer decision. It does not merge or mark the task verified.\nReviewer\nJordan Davis\nChange set\nTASK-172 \u00b7 current\nRepos\n1 \u00b7 tracked separately",
+      "integration_repos": [
+        "agentspaces"
+      ],
+      "agent": "",
+      "status_branch": "task/runtime-capabilities",
+      "status_repo_count": "1 repository",
+      "file_selection": {
+        "initial": "runtime.ts"
+      },
+      "worktree_details_collapsed": true,
+      "pass": true
+    }
+  ],
+  "checks": [
+    {
+      "viewport": [
+        1600,
+        1000
+      ],
+      "global_ok": true,
+      "screen_ok": true,
+      "dock_ok": true
+    },
+    {
+      "viewport": [
+        1280,
+        820
+      ],
+      "global_ok": true,
+      "screen_ok": true,
+      "dock_ok": true
+    }
+  ],
+  "errors": [],
+  "external_requests": [
+    "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap",
+    "https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYthqQBA.woff2",
+    "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2",
+    "https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzEYOtbQ.woff2"
+  ]
+}

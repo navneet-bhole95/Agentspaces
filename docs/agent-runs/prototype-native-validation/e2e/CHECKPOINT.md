@@ -12,6 +12,8 @@ The current v4 static model matches the latest requested shape: fixed Space per 
 
 Independent actual-HTTP browser checks: all **10/10 destinations** rendered; all **10/10 screenshot assets** loaded; **7/7 interaction groups** passed; and **20/20** route/viewport layout checks passed at 1600×1000 and 1280×820 with no global/screen overflow or JavaScript errors. Checks covered fixed-space copy, per-Task selector persistence, unassigned-Task empty state, Agent Tree collapse/expand and selector synchronization, right-dock hide/show retention, and terminal capability honesty. The Explorer screenshot was refreshed with the full fixed-Space label unobscured. Evidence: `design/ide-model/review/V4_FINAL_REVIEW.md`, `http_review_v4.py`, `http_review_v4.json`, and `contact-sheet-v4-final.jpg`. Current-only package: `design/ide-model/ide-model-review-v4.zip`, containing ten v4 screenshots.
 
+Targeted Source Control recheck: all three Tasks × Changes/Reviews/Integration passed. Repo status/outcomes and review context stay Task-scoped; selecting a file updates its row and unified diff; the persistent branch/repo-count footer follows the selected Task; worktree details stay collapsed as secondary context. Right agent selector and session remain tied to the selected Task. Both viewports pass. Evidence: `design/ide-model/review/source_control_review.py` and `source_control_review.json`; screenshot: `design/ide-model/screenshots/v4/03-source-control.png`.
+
 The v2 dashboard and v3 custom-chat model are superseded and not accepted. Do not present their review or screenshots as the current design result.
 
 ## Collaboration proposal review

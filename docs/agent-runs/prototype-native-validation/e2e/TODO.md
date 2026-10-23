@@ -15,3 +15,4 @@
 - [x] Review the agent-collaboration protocol proposal for lifecycle, capability honesty, authority and context boundaries.
 - [x] Independently review the frozen v4 right-side native CLI terminal + agent/session selector model; verify all destinations, Task/agent state, truthful no-PTY scope, actual asset loading, screenshots, and both viewports.
 - [x] Recheck the collaboration proposal's explicit parent QA-decision action, exact scope, separate durable event and authorization after the architecture owner update.
+- [x] Independently recheck task-scoped Source Control views, file-to-diff selection, task-derived status footer, viewport fit and refreshed screenshot/package contents.
