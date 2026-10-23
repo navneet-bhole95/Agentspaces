@@ -1,10 +1,11 @@
 # TODO
 
-- [x] Read direct product, architecture, module, PACT and handoff context.
-- [x] Create static coding cockpit and focused approval/diff state.
-- [x] Render and visually inspect screenshots at 1600×1000.
-- [x] Copy screenshots to `design/ide-model/screenshots/`.
-- [x] Place these five operational notes under `docs/agent-runs/prototype-native-validation/ui-model/`.
-- [x] Create `SCREEN_MAP.md`, model README and UI-model handoff with sidebar/navigation, full screen inventory and error states.
-- [x] Send recommended map to supervisor; incorporate supervisor and E2E read-only review.
-- [ ] Wait for user review/approval before any visual redesign or production UI integration.
+- [x] Read direct UX/product, architecture, decision, module, PACT and shared handoff context.
+- [x] Complete and review `SCREEN_MAP.md`, incorporating supervisor and E2E read-only coverage feedback.
+- [x] Build a static, interactive shell with all ten approved destinations and functional navigation.
+- [x] Add dedicated Agent Tree selection, collapse/expand, runtime/attention filters, inspector context/docs/session tabs, and illustrative interventions.
+- [x] Render final 1600×1000 screenshots for all destinations; visually inspect and correct legibility/spacing issues.
+- [x] Check responsive 1280×820 shell and Agent Tree interactions without global horizontal overflow.
+- [x] Create gallery, screenshot index and portable model package.
+- [x] Complete E2E read-only navigation/screenshot review; no material defects found.
+- [ ] Await user visual review before production integration.

@@ -1,28 +1,25 @@
 # UI model handoff
 
-Status: screen inventory ready for supervisor review; implementation remains blocked on explicit user design approval.
+Status: the responsive static design prototype is implemented, captured, visually inspected, and passed E2E read-only review. The artifacts are ready for user design feedback.
 
-## Ownership and scope
+## Ownership and boundaries
 
 - Owner: `/root/luna_ui_model` (GPT-6 Luna).
-- Owns only `/workspace/agentspaces-dev/design/ide-model/` and these `ui-model` operational records.
-- User steering: code-first IDE modeled on Prowl's agent attention; expose screens through togglable VS Code-style left navigation; include a dedicated Agent Tree page; keep editor central by default; use GPT-6 Luna for implementation. The existing model screenshots are illustrative, not accepted design or runtime evidence.
-- No production UI edits, screenshot changes, integration, publishing or commit are authorized in this assignment.
+- Files: `/workspace/agentspaces-dev/design/ide-model/` and these `ui-model` operational notes.
+- User authorized the ten-screen design prototype. This does not authorize production app/backend integration, runtime claims, publishing or commits.
+- All mock data and backend-dependent actions are labeled illustrative/unavailable. The prototype is not evidence of runtime enforcement.
 
-## Source of truth
+## Review artifacts
 
-Read the current `UX_PRODUCT_SPEC.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `MODULE_DESIGN.md`, `PACT.md` and prototype `HANDOFF.md` directly. User steering takes priority. `SCREEN_MAP.md` is a reviewable navigation recommendation, not a new architecture baseline. `MODULE_DESIGN.md` remains proposed.
+- Gallery: `design/ide-model/gallery.html`.
+- Standalone navigable model: `design/ide-model/workspace.html`.
+- Exact screenshot index: `design/ide-model/README.md`.
+- Navigation/scope inventory: `design/ide-model/SCREEN_MAP.md`.
+- Ten 1600×1000 captures: `design/ide-model/screenshots/v2/`.
+- Portable package: `design/ide-model/ide-model-review.zip`.
 
-## Deliverables
+## Checks and next step
 
-- `design/ide-model/SCREEN_MAP.md`: complete navigation and screen inventory, Agent Tree specification, journeys, context preservation, empty/loading/error coverage and implementation truth boundary.
-- `design/ide-model/README.md`: design-model scope and links.
-- Recommended 10-item rail: Explorer, Search, Source Control, Tasks, Agent Tree, Inbox, Verification, Product & Architecture, Activity, Settings. Explorer prioritizes the selected task's multi-repo file tree; Tasks owns task routes; Source Control owns Changes/Reviews/Integration.
-- Existing screenshot/static model remains unchanged.
-- This folder holds `ASSIGNMENT.md`, `MEMORY.md`, `TODO.md`, `TRANSCRIPT.md`, `CHECKPOINT.md` and this handoff.
+All ten destinations rendered without browser exceptions at 1600×1000. The shell was checked at 1280×820 with every rail destination present and no global horizontal overflow. Agent Tree collapse/expand, runtime filter and agent selection were exercised. E2E Luna independently verified all routes/assets, Agent Tree selection/filter/collapse, screenshots and compact viewport; no material defects were found. Review evidence is under `design/ide-model/review/`. Wait for user design review before integrating any screen into the runtime app.
 
-Supervisor and read-only E2E review are incorporated. The map distinguishes tested revision-bound human decision records and basic close/reopen view persistence from unproven execution-time enforcement, native CLI prompt mediation, process/worktree reconciliation and background handoff.
-
-## Review route and stop condition
-
-Send the supervisor a concise proposed sidebar map for user review. Await user approval or corrections before any production UI work. Keep any later visual changes within the explicitly approved model/scope, and continue screenshot review before integrating.
+The screen map distinguishes tested revision-bound human decision records and basic close/reopen persistence from unproven execution policy enforcement, native CLI permission mediation, process/worktree reconciliation and background handoff.

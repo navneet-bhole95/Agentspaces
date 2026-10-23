@@ -8,7 +8,7 @@ Status: active. This directory is operational context for this development run, 
 - User explicitly accepted live **Codex-only** testing. Claude should show its genuine unauthenticated state. Do not set up an alternative local model.
 - User requested **GPT-6 Luna only for implementation and testing; root supervises**.
 - User requested AgentSpaces-style operational docs for each agent with proper context flow.
-- User rejected the dashboard-style UI. Luna produced two code-first IDE visual models; these are not yet approved. Latest steering: first inventory **all screens**, include a dedicated **Agent Tree** page, and make destinations accessible/togglable from a VS Code-style left sidebar. Screen map and model screenshots require review **before implementing the redesign**. Existing dashboard screenshots are runtime evidence, not an accepted product design.
+- User rejected the dashboard-style UI. Luna produced two code-first IDE visual models; these are not yet approved. Latest steering: first inventory **all screens**, include a dedicated **Agent Tree** page, and make destinations accessible/togglable from a VS Code-style left sidebar. User has now authorized Luna to create model screens for all10 mapped destinations. Backend-connected app redesign still requires model review. Existing dashboard screenshots are runtime evidence, not an accepted product design.
 - Branch: `prototype/native-cli-validation`; preserve `main` as the imported handoff.
 - Keep Tauri 2 + Rust + React/TypeScript + Bun + SQLite. No Python application backend. Selenium/Python is test tooling only.
 
@@ -43,7 +43,7 @@ Agents may message each other, but material findings and deviations must reach t
 
 ## Latest coordination checkpoint
 
-- Native runtime slice independently reviewed by supervisor: artifact JSON and archived results both show 14 passed, zero blocked/failed; actual Codex JSONL contains `cat README.md`, exit 0, and expected fixture marker. Denied-write response reports read-only filesystem; file absence was tested. Optimized binary SHA-256 matches VALIDATION.md. Archive member names exclude private data.
-- This accepts only the tested Linux read-only runtime slice, not the product UI or full IDE. Claude inference, other operating systems, writing/integration, containment and background survival are not claimed.
-- UI-model Luna completed `design/ide-model/SCREEN_MAP.md` from direct specs and latest user steering. E2E Luna independently reviewed coverage; its five setup/context/input/dual-gate/lifecycle clarifications were incorporated. The recommended10 destinations include dedicated Agent Tree and Verification. No actual UI redesign is authorized before user approval of the map/models.
-- Root supervises, keeps context and reviews evidence; all implementation work remains assigned to GPT-6 Luna.
+- All10 model screens completed by GPT-6 Luna under `design/ide-model/`, with togglable left navigation, Agent Tree hierarchy/filter/inspector interactions, gallery, screenshots and portable review ZIP.
+- E2E Luna independently tested actual HTTP-served HTML/assets/gallery, all10 routes,20 route×viewport combinations at1600×1000 and1280×820, context preservation, editor-tab selection, Agent Tree collapse/filter/selection and Verification feedback. No material defects; some9px status labels remain a minor visual note.
+- Supervisor inspected Explorer, Agent Tree, Inbox and Settings captures, reviewed test evidence, checked JS syntax/diff hygiene and confirmed archive source matches the delivered files. This accepts the bounded model deliverable for user review, not the design on the user's behalf.
+- User design approval and production UI/backend integration remain pending. Runtime14/14 proof remains separate. No production source changed in this stage.

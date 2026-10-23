@@ -1,5 +1,5 @@
 # Supervisor — checkpoint
 
-Status: Linux read-only runtime slice independently accepted; screen/navigation design under review.
+Status:10-screen model complete and independently reviewed; awaiting human design review.
 
-UI Luna owns SCREEN_MAP.md and model iteration. E2E Luna independently reviews screen/flow coverage. Latest user requirement: all screens accessible from VS Code-style left navigation, dedicated Agent Tree, only GPT-6 Luna implementation. Preserve editor/task/terminal context during toggles. No UI redesign implementation before user approves design. Native14/14 proof is valid for the earlier functional prototype, not UX acceptance.
+All implementation/testing in this stage was delegated to GPT-6 Luna. Model, gallery, screenshots, portable ZIP and review evidence are under design/ide-model/. No production/native source changes in this stage. Root supervises publication to prototype branch. Next: incorporate user design feedback; connect approved design only after approval. Runtime Linux14/14 evidence remains separate.

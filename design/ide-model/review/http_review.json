@@ -1,0 +1,290 @@
+{
+  "served_assets": {
+    "workspace_http": 200,
+    "gallery_http": 200,
+    "css_loaded": true,
+    "js_loaded": true
+  },
+  "gallery_images": 10,
+  "routes": [
+    {
+      "route": "explorer",
+      "heading": "Task workspace",
+      "chars": 1473
+    },
+    {
+      "route": "search",
+      "heading": "Search",
+      "chars": 721
+    },
+    {
+      "route": "source",
+      "heading": "Source Control",
+      "chars": 1089
+    },
+    {
+      "route": "tasks",
+      "heading": "Persist task sessions",
+      "chars": 1011
+    },
+    {
+      "route": "agents",
+      "heading": "Agent Tree",
+      "chars": 2355
+    },
+    {
+      "route": "inbox",
+      "heading": "Inbox",
+      "chars": 1430
+    },
+    {
+      "route": "verification",
+      "heading": "Verification",
+      "chars": 1010
+    },
+    {
+      "route": "product",
+      "heading": "Product & Architecture",
+      "chars": 1155
+    },
+    {
+      "route": "activity",
+      "heading": "Activity",
+      "chars": 942
+    },
+    {
+      "route": "settings",
+      "heading": "Settings",
+      "chars": 752
+    }
+  ],
+  "interactions": [
+    "Agent Tree expand/collapse, runtime filter, and inspector selection",
+    "Editor tabs switch active file and update path/content",
+    "Verification Logs/Evidence subtabs respond with visible prototype feedback",
+    "Sidebar toggle and selected-file context persistence"
+  ],
+  "viewports": [
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1346,
+      "viewScroll": 1346,
+      "heading": "Task workspace",
+      "route": "explorer",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1466,
+      "viewScroll": 1466,
+      "heading": "Search",
+      "route": "search",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1318,
+      "viewScroll": 1318,
+      "heading": "Source Control",
+      "route": "source",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Agent Tree",
+      "route": "agents",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Inbox",
+      "route": "inbox",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Verification",
+      "route": "verification",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Product & Architecture",
+      "route": "product",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Activity",
+      "route": "activity",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "doc": 1600,
+      "body": 1600,
+      "viewClient": 1302,
+      "viewScroll": 1302,
+      "heading": "Settings",
+      "route": "settings",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1000,
+      "viewScroll": 1000,
+      "heading": "Task workspace",
+      "route": "explorer",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Search",
+      "route": "search",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Source Control",
+      "route": "source",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Agent Tree",
+      "route": "agents",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Inbox",
+      "route": "inbox",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Verification",
+      "route": "verification",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Product & Architecture",
+      "route": "product",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Activity",
+      "route": "activity",
+      "global_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "viewClient": 1007,
+      "viewScroll": 1007,
+      "heading": "Settings",
+      "route": "settings",
+      "global_ok": true,
+      "screen_ok": true
+    }
+  ],
+  "errors": []
+}

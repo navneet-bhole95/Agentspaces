@@ -10,3 +10,4 @@
 - [x] Send final evidence summary to root; wait for independent review and correction requests.
 - [x] Review the emerging `SCREEN_MAP.md` against UX and architecture coverage; send read-only findings to ui-model and root.
 - [x] Record the screen-map review and completed 14/14 runtime proof in operational checkpoint.
+- [x] Inspect the complete 10-destination static visual model; verify reachability, toggles/context, tree hierarchy/filter, content labels, live asset loading and layout at both target viewports; report defects without edits.
