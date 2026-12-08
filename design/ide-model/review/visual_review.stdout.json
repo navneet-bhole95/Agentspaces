@@ -1,0 +1,92 @@
+{
+  "routes": 10,
+  "viewports": 20,
+  "interactions": [
+    {
+      "check": "rail destinations accessible by label",
+      "pass": true,
+      "labels": [
+        "Explorer",
+        "Search",
+        "Source Control",
+        "Tasks",
+        "Agent Tree",
+        "Inbox",
+        "Verification",
+        "Product & Architecture",
+        "Activity",
+        "Settings"
+      ]
+    },
+    {
+      "check": "sidebar collapse/restore and route context preservation",
+      "pass": true,
+      "view": "explorer",
+      "task": "Persist task sessions",
+      "file": "style.css"
+    },
+    {
+      "check": "Agent Tree depth 0-2, expand/collapse, runtime filter, inspector selection",
+      "pass": true,
+      "initial_rows": 6,
+      "collapsed_rows": 4,
+      "expanded_rows": 6,
+      "filtered_names": [
+        "CL\nClaude\nClaude Code \u00b7 depth 0",
+        "CP\nRepo scout\nchild of Claude \u00b7 depth 1"
+      ],
+      "selected_agent": "Claude"
+    }
+  ],
+  "font_sizes": {
+    "body": {
+      "fontSize": "12px",
+      "text": "DESIGN PROTOTYPEIllustrative data \u00b7 navigation model only \u00b7 not runtime evidence"
+    },
+    ".agent-tree-row": {
+      "fontSize": "11px",
+      "text": "\u2304CLClaudeClaude Code \u00b7 depth 0Needs youTurn 6 \u00b7 awaiting inputPersist task sessi"
+    },
+    ".agent-assignment": {
+      "fontSize": "10px",
+      "text": "Needs youTurn 6 \u00b7 awaiting input"
+    },
+    ".agent-name-text small": {
+      "fontSize": "10px",
+      "text": "Claude Code \u00b7 depth 0"
+    },
+    ".state-label": {
+      "fontSize": "10px",
+      "text": "6 AGENTS \u00b7 ILLUSTRATIVE"
+    },
+    ".agent-tree-foot": {
+      "fontSize": "10px",
+      "text": "ATTENTION ORDERNeeds human \u2192 failure/reconciliation \u2192 review ready \u2192 working \u2192 b"
+    },
+    ".context-warning": {
+      "fontSize": "10px",
+      "text": "Receipt illustrative \u00b7 ctx-904a1d \u00b7 r17"
+    },
+    ".agent-tree-row .state-label": {
+      "fontSize": "9px",
+      "text": "Needs you"
+    },
+    ".tree-section": {
+      "fontSize": "10px",
+      "text": "FILTER \u00b7 PERSIST TASK SESSIONS"
+    },
+    ".row-count": {
+      "fontSize": "10px",
+      "text": "6"
+    },
+    ".side-foot": {
+      "fontSize": "10px",
+      "text": "Delegation depth 0\u20132 \u00b7 illustrative"
+    },
+    ".statusbar": {
+      "fontSize": "9px",
+      "text": "\u2442task/session-state\u2502\u25cf Task worktree \u2502 2 repos\u25cf Design data \u2502 TypeScript React \u2502 "
+    }
+  },
+  "console_errors": []
+}

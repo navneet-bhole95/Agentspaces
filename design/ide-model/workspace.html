@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentSpaces · navigable IDE design prototype</title>
+  <link rel="stylesheet" href="workspace.css" />
+</head>
+<body>
+  <div class="model-banner"><strong>DESIGN PROTOTYPE</strong><span>Illustrative data · navigation model only · not runtime evidence</span></div>
+  <div class="shell">
+    <nav class="rail" aria-label="Primary navigation">
+      <div class="brand" aria-label="AgentSpaces">A<span>·</span></div>
+      <div id="rail-items" class="rail-items"></div>
+      <div class="rail-spacer"></div>
+      <button class="rail-button settings-button" data-view="settings" title="Settings" aria-label="Settings"><span class="rail-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm0-5 1.2 2.2 2.5.7 2-1 1.8 1.8-1 2 .7 2.5 2.2 1.2v2.5l-2.2 1.2-.7 2.5 1 2-1.8 1.8-2-1-2.5.7L12 22l-1.2-2.2-2.5-.7-2 1-1.8-1.8 1-2-.7-2.5L2.6 12.6v-2.5l2.2-1.2.7-2.5-1-2 1.8-1.8 2 1 2.5-.7L12 3.2Z"/></svg></span></button>
+      <div class="avatar" title="Jordan Davis">JD</div>
+    </nav>
+    <aside id="side-panel" class="side-panel" aria-label="Navigation panel"></aside>
+    <main class="main-pane">
+      <header id="topbar" class="topbar"></header>
+      <div id="view-content" class="view-content"></div>
+      <section id="terminal" class="terminal closed" aria-label="Problems and output drawer"></section>
+    <footer class="statusbar"><div><span class="branch-glyph">⑂</span><b id="branch-name">task/session-state</b><span class="status-divider">│</span><span class="status-good">●</span> Task workspace <span class="status-divider">│</span> <span id="repo-count">2 repositories</span></div><div><span class="status-good">●</span> Design data <span class="status-divider">│</span> TypeScript React <span class="status-divider">│</span> Ln 20, Col 27</div></footer>
+    </main>
+    <aside id="agent-dock" class="agent-dock" aria-label="Selected native CLI terminal">
+      <div class="dock-head"><div><span class="dock-eyebrow">NORTHSTAR · TASK SESSION</span><b>Agent Terminal</b></div><button data-action="dock-toggle" title="Hide terminal" aria-label="Hide terminal">›</button></div>
+      <div id="dock-agent-content" class="dock-agent-content"></div>
+    </aside>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="palette" class="palette-backdrop" hidden></div>
+  </div>
+  <script src="workspace.js"></script>
+</body>
+</html>

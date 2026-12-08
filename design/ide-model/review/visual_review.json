@@ -1,0 +1,475 @@
+{
+  "routes": [
+    {
+      "route": "explorer",
+      "heading": "Task workspace",
+      "content_chars": 1144,
+      "pass": true
+    },
+    {
+      "route": "search",
+      "heading": "Search",
+      "content_chars": 721,
+      "pass": true
+    },
+    {
+      "route": "source",
+      "heading": "Source Control",
+      "content_chars": 1336,
+      "pass": true
+    },
+    {
+      "route": "tasks",
+      "heading": "Persist task sessions",
+      "content_chars": 1011,
+      "pass": true
+    },
+    {
+      "route": "agents",
+      "heading": "Agent Tree",
+      "content_chars": 2180,
+      "pass": true
+    },
+    {
+      "route": "inbox",
+      "heading": "Inbox",
+      "content_chars": 1430,
+      "pass": true
+    },
+    {
+      "route": "verification",
+      "heading": "Verification",
+      "content_chars": 1010,
+      "pass": true
+    },
+    {
+      "route": "product",
+      "heading": "Product & Architecture",
+      "content_chars": 1155,
+      "pass": true
+    },
+    {
+      "route": "activity",
+      "heading": "Activity",
+      "content_chars": 942,
+      "pass": true
+    },
+    {
+      "route": "settings",
+      "heading": "Settings",
+      "content_chars": 752,
+      "pass": true
+    }
+  ],
+  "viewports": [
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Task workspace",
+      "route": "explorer",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Search",
+      "route": "search",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Source Control",
+      "route": "source",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Agent Tree",
+      "route": "agents",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Inbox",
+      "route": "inbox",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Verification",
+      "route": "verification",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Product & Architecture",
+      "route": "product",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Activity",
+      "route": "activity",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "rootWidth": 1600,
+      "bodyWidth": 1600,
+      "mainClient": 937,
+      "mainScroll": 937,
+      "viewClient": 937,
+      "viewScroll": 937,
+      "screenClient": 937,
+      "screenScroll": 937,
+      "heading": "Settings",
+      "route": "settings",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 698,
+      "mainScroll": 698,
+      "viewClient": 698,
+      "viewScroll": 698,
+      "screenClient": 698,
+      "screenScroll": 698,
+      "heading": "Task workspace",
+      "route": "explorer",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 725,
+      "mainScroll": 725,
+      "viewClient": 725,
+      "viewScroll": 725,
+      "screenClient": 725,
+      "screenScroll": 725,
+      "heading": "Search",
+      "route": "search",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Source Control",
+      "route": "source",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Agent Tree",
+      "route": "agents",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Inbox",
+      "route": "inbox",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Verification",
+      "route": "verification",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Product & Architecture",
+      "route": "product",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Activity",
+      "route": "activity",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "rootWidth": 1280,
+      "bodyWidth": 1280,
+      "mainClient": 732,
+      "mainScroll": 732,
+      "viewClient": 732,
+      "viewScroll": 732,
+      "screenClient": 732,
+      "screenScroll": 732,
+      "heading": "Settings",
+      "route": "settings",
+      "no_global_overflow": true,
+      "no_screen_overflow": true
+    }
+  ],
+  "interactions": [
+    {
+      "check": "rail destinations accessible by label",
+      "pass": true,
+      "labels": [
+        "Explorer",
+        "Search",
+        "Source Control",
+        "Tasks",
+        "Agent Tree",
+        "Inbox",
+        "Verification",
+        "Product & Architecture",
+        "Activity",
+        "Settings"
+      ]
+    },
+    {
+      "check": "sidebar collapse/restore and route context preservation",
+      "pass": true,
+      "view": "explorer",
+      "task": "Persist task sessions",
+      "file": "style.css"
+    },
+    {
+      "check": "Agent Tree depth 0-2, expand/collapse, runtime filter, inspector selection",
+      "pass": true,
+      "initial_rows": 5,
+      "collapsed_rows": 3,
+      "expanded_rows": 5,
+      "filtered_names": [
+        "CL\nClaude\nClaude Code \u00b7 depth 0",
+        "CP\nRepo scout\nchild of Claude \u00b7 depth 1"
+      ],
+      "selected_agent": "Claude"
+    }
+  ],
+  "font_sizes": {
+    "body": {
+      "fontSize": "12px",
+      "text": "DESIGN PROTOTYPEIllustrative data \u00b7 navigation model only \u00b7 not runtime evidence"
+    },
+    ".agent-tree-row": {
+      "fontSize": "11px",
+      "text": "\u2304CLClaudeClaude Code \u00b7 depth 0Needs youTurn 6 \u00b7 awaiting inputPersist task sessi"
+    },
+    ".agent-assignment": {
+      "fontSize": "10px",
+      "text": "Needs youTurn 6 \u00b7 awaiting input"
+    },
+    ".agent-name-text small": {
+      "fontSize": "10px",
+      "text": "Claude Code \u00b7 depth 0"
+    },
+    ".state-label": {
+      "fontSize": "10px",
+      "text": "5 AGENTS \u00b7 ILLUSTRATIVE"
+    },
+    ".agent-tree-foot": {
+      "fontSize": "10px",
+      "text": "ATTENTION ORDERNeeds human \u2192 failure/reconciliation \u2192 review ready \u2192 working \u2192 b"
+    },
+    ".context-warning": {
+      "fontSize": "10px",
+      "text": "Receipt illustrative \u00b7 ctx-904a1d \u00b7 r17"
+    },
+    ".agent-tree-row .state-label": {
+      "fontSize": "9px",
+      "text": "Needs you"
+    },
+    ".tree-section": {
+      "fontSize": "10px",
+      "text": "FILTER \u00b7 PERSIST TASK SESSIONS"
+    },
+    ".row-count": {
+      "fontSize": "10px",
+      "text": "5"
+    },
+    ".side-foot": {
+      "fontSize": "10px",
+      "text": "Delegation depth 0\u20132 \u00b7 illustrative"
+    },
+    ".statusbar": {
+      "fontSize": "9px",
+      "text": "\u2442task/session-state\u2502\u25cf Task worktree \u2502 2 repos\u25cf Design data \u2502 TypeScript React \u2502 "
+    }
+  },
+  "console_errors": [],
+  "sample_label": "DESIGN PROTOTYPE\nIllustrative data \u00b7 navigation model only \u00b7 not runtime evidence"
+}

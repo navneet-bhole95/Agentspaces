@@ -1,6 +1,0 @@
-{
-  "name":"agentspaces","private":true,"version":"0.1.0","type":"module",
-  "scripts":{"dev":"bun run dev:ui","dev:ui":"bun --hot src/dev.ts","build":"bun run build:ui","build:ui":"bun build ./src/main.tsx --outdir ./dist --target browser --minify --splitting --sourcemap=external && cp src/index.html dist/index.html && cp src/style.css dist/style.css","tauri":"tauri","desktop:dev":"bun run build:ui && bunx tauri dev","desktop:build":"bun run build:ui && bunx tauri build"},
-  "dependencies":{"@tauri-apps/api":"^2.0.0","react":"^19.0.0","react-dom":"^19.0.0","lucide-react":"^0.468.0"},
-  "devDependencies":{"@tauri-apps/cli":"^2.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","typescript":"^5.7.0"}
-}

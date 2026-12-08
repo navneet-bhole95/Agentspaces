@@ -1,0 +1,17 @@
+# Architecture review — operational transcript
+
+Concise work record, not a verbatim conversation.
+
+- Read shared handoff and supervisor run records before source inspection.
+- Read canonical docs and design proposals, then inspected `lib.rs`, `runtime.rs`, `api.ts`, `main.tsx`, and current native README.
+- Found existing Rust monolith stores spaces/tasks/worktrees/agents/approvals/events; runtime module implements bounded read-only CLI process sessions. No assignment hierarchy, inter-agent inbox, MCP bridge, result submission, QA review or message revocation is implemented.
+- Reconciled historical daemon-first/no-code planning text with D-028 embedded Control Plane, selected stack, current Linux validation, latest fixed-Space/right-terminal UI direction, and unapproved static design.
+- Wrote `docs/ARCHITECTURE_REVIEW.md` with findings and the smallest proposed module/flow boundaries. Root requested a consistency correction and accepted the review recommendation.
+- Latest user steering emphasizes a straightforward product with a concrete folder/code/user flow before each slice. Simplified the recommendation to existing crate files and the journey: launch two sessions, send/poll, submit/review, stop. User authorized the prototype layout; the absent patch may be compared later but does not block implementation on the published baseline.
+- Root delegated `mcp.rs` implementation only. Coordinated the exact Control Plane token-based APIs with implementation. Added bounded newline JSON-RPC stdio transport, MCP 2025-03-26 initialization/tool routing, strict argument allowlists, safe no-id handling, and protocol/active-session tests including parent send → child poll/ack/result → parent inbox/QA → stop/revocation. `lib.rs`, `main.rs`, `runtime.rs`, Control Plane, Cargo and UI remain other owners' scope.
+- Integration compile/E2E is pending module and CLI entrypoint wiring by implementation. No claim of a real supported CLI MCP round trip yet.
+- Implementer wired the module/entrypoint and shared data-directory helper; fixed crate-root visibility after the first build failure. Enabled foreign keys on the MCP DB connection without running migrations. Targeted Windows Rust test run passed 8/8 `mcp::tests`, including the full two-session Control Plane tool flow. Real CLI transport and runtime cancellation/exit race review remain pending.
+- Root then delegated the minimal UI in `src/api.ts`, `src/main.tsx`, and `src/style.css` only. Coordinated API contracts with implementation. Added task roster/delegation, session selection and stop, explicitly captured/noninteractive output, human-authored task messages, and separate result/QA status. No token is exposed to React and no assignment-stop or QA-decision UI is added.
+- Workspace Bun `run check` passed exit 0 and `run build:ui` bundled 36 modules successfully. E2E owns subsequent native interaction verification; it has the stable files. The UI message copy states that compatible running CLIs poll at safe boundaries and does not assert delivery when bridge support is unavailable.
+- Root source review found sender assignment IDs were being looked up as agent IDs, and stale recipients were selectable. Fixed sender resolution through assignment→agent and filtered stopped/completed recipients with a disabled empty state. Re-ran Bun check/build successfully and notified E2E to use refreshed `dist`.
+- No product code or canonical baseline docs changed; implementation and UI plan ownership remains with the implementation agent.

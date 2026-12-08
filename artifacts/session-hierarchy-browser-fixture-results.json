@@ -1,0 +1,91 @@
+{
+  "status": "passed",
+  "evidence": "Browser fixture using current production dist and mocked Tauri IPC; not a native desktop capture or backend integration test",
+  "steps": [
+    "initial Workbench Task list contains no agent rows",
+    "select existing Task and verify its repository + parent/child agents",
+    "create Task with inline repository registration; title preserved and repository auto-selected",
+    "create_task receives active Space, title, and selected repos",
+    "attach_task_repositories receives created Task id and second repository id",
+    "create root and child agents inside that Task; displayed parent-first",
+    "launch fixture session, switch to Messages, type Task-specific draft",
+    "switch Task; verify other Task repository/agents and no session/draft leak",
+    "switch Space; verify only that Space tasks and no selected Task",
+    "switch back; verify created Task repo+agent context persists",
+    "check laptop and desktop viewport horizontal overflow"
+  ],
+  "calls": {
+    "registerRepo": [
+      {
+        "command": "register_repo",
+        "args": {
+          "path": "C:/projects/gamma-repo"
+        }
+      }
+    ],
+    "createTask": [
+      {
+        "command": "create_task",
+        "args": {
+          "spaceId": "space-workbench",
+          "title": "Task Gamma",
+          "repoIds": [
+            "repo-new-1",
+            "repo-ops"
+          ]
+        }
+      }
+    ],
+    "attachTaskRepositories": [
+      {
+        "command": "attach_task_repositories",
+        "args": {
+          "taskId": "task-created-1",
+          "repoIds": [
+            "repo-tests"
+          ]
+        }
+      }
+    ],
+    "createRootAgent": [
+      {
+        "command": "create_agent",
+        "args": {
+          "taskId": "task-created-1",
+          "name": "Task Gamma lead",
+          "runtime": "codex"
+        }
+      }
+    ],
+    "delegateChildAgent": [
+      {
+        "command": "delegate_agent",
+        "args": {
+          "parentAssignmentId": "assignment-agent-created-1",
+          "name": "Task Gamma child",
+          "runtime": "codex"
+        }
+      }
+    ]
+  },
+  "laptopLayout": {
+    "width": 1024,
+    "scrollWidth": 1024,
+    "bodyScrollWidth": 1024,
+    "reviewVisible": true,
+    "grid": "221.172px 530.828px"
+  },
+  "desktopLayout": {
+    "width": 1440,
+    "scrollWidth": 1440,
+    "grid": "261.281px 567.281px 309.422px"
+  },
+  "consoleErrors": [],
+  "screenshots": [
+    "artifacts/session-hierarchy-space-task-list-browser-fixture.png",
+    "artifacts/session-hierarchy-task-detail-browser-fixture.png",
+    "artifacts/session-hierarchy-created-task-browser-fixture.png",
+    "artifacts/session-hierarchy-operations-space-browser-fixture.png",
+    "artifacts/session-hierarchy-task-detail-laptop-browser-fixture.png"
+  ]
+}

@@ -1,0 +1,726 @@
+{
+  "assets": {
+    "workspace_http": 200,
+    "css_loaded": true,
+    "js_loaded": true,
+    "left_rail_labels": [
+      "Explorer",
+      "Search",
+      "Source Control",
+      "Tasks",
+      "Agent Tree",
+      "Inbox",
+      "Verification",
+      "Product & Architecture",
+      "Activity",
+      "Settings"
+    ],
+    "gallery_http": 200
+  },
+  "routes": [
+    {
+      "route": "explorer",
+      "heading": "Task workspace"
+    },
+    {
+      "route": "search",
+      "heading": "Search"
+    },
+    {
+      "route": "source",
+      "heading": "Source Control"
+    },
+    {
+      "route": "tasks",
+      "heading": "Persist task sessions"
+    },
+    {
+      "route": "agents",
+      "heading": "Agent Tree"
+    },
+    {
+      "route": "inbox",
+      "heading": "Inbox"
+    },
+    {
+      "route": "verification",
+      "heading": "Verification"
+    },
+    {
+      "route": "product",
+      "heading": "Product & Architecture"
+    },
+    {
+      "route": "activity",
+      "heading": "Activity"
+    },
+    {
+      "route": "settings",
+      "heading": "Settings"
+    }
+  ],
+  "interactions": [
+    {
+      "name": "Task switching keeps the right terminal attached to that Task",
+      "pass": true,
+      "result": {
+        "switch_to": "Git inspector",
+        "task": "Review workspace events",
+        "selector": "Git inspector",
+        "restore": "UI reviewer"
+      }
+    },
+    {
+      "name": "Task with no assigned agent has explicit empty terminal and Agent Tree states",
+      "pass": true,
+      "result": {
+        "task": "Add runtime capability view",
+        "selector_disabled": true,
+        "terminal_empty_state": true,
+        "tree_empty_state": true,
+        "right_copy": "Native CLI session\nEMPTY STATE\nNo agent session assigned to this Task.\nThere are no agent sessions assigned to this Task. Use this Task\u2019s assignment flow to assign an agent before opening a terminal.\nOpen Agent Tree"
+      }
+    },
+    {
+      "name": "Fixed Space is labeled as a static window binding on Explorer and Product",
+      "pass": true,
+      "result": {
+        "explorer_badge": "N\nFIXED WINDOW SPACE\nNorthstar",
+        "product_badge": "N\nFIXED WINDOW SPACE\nNorthstar",
+        "interactive_space_switches": 0,
+        "window_header": "NORTHSTAR SPACE"
+      }
+    },
+    {
+      "name": "Agent/session selection stays consistent across all destinations",
+      "pass": true,
+      "result": {
+        "agent": "Claude",
+        "runtime": "Claude Code",
+        "session": "sess-cld-27",
+        "routes": 10
+      }
+    },
+    {
+      "name": "Agent Tree depth/collapse and terminal selector synchronization",
+      "pass": true,
+      "result": {
+        "initial": 5,
+        "collapsed": 3,
+        "expanded": 5,
+        "selected": "Claude",
+        "terminal": "Claude"
+      }
+    },
+    {
+      "name": "Right terminal dock hide/show retains selected agent and session",
+      "pass": true,
+      "result": {
+        "visible": true,
+        "agent": "Claude",
+        "session": "sess-cld-27"
+      }
+    },
+    {
+      "name": "Single right terminal is clearly a local-only mock with no command execution",
+      "pass": true,
+      "result": {
+        "right_terminal_mock": 1,
+        "chat_composers": 0,
+        "bottom_native_terminal": false,
+        "notice": "Illustrative terminal layout \u00b7 no PTY connected. Local typing only; no command is sent."
+      }
+    }
+  ],
+  "viewports": [
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 937,
+        "right": 1235
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Task workspace",
+      "route": "explorer",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 937,
+        "right": 1235
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Search",
+      "route": "search",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 712,
+        "right": 1010
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Source Control",
+      "route": "source",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 669,
+        "right": 967
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 655,
+        "right": 953
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Agent Tree",
+      "route": "agents",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 669,
+        "right": 967
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Inbox",
+      "route": "inbox",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 669,
+        "right": 967
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Verification",
+      "route": "verification",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 669,
+        "right": 967
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Product & Architecture",
+      "route": "product",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 937,
+        "right": 1235
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Activity",
+      "route": "activity",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1600,
+      "vh": 1000,
+      "doc": 1600,
+      "body": 1600,
+      "center": {
+        "x": 298,
+        "width": 669,
+        "right": 967
+      },
+      "dock": {
+        "x": 1235,
+        "width": 365,
+        "right": 1600
+      },
+      "screenClient": 937,
+      "screenScroll": 937,
+      "selected": "Claude",
+      "heading": "Settings",
+      "route": "settings",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 269.765625,
+        "width": 698.15625,
+        "right": 967.921875
+      },
+      "dock": {
+        "x": 967.921875,
+        "width": 312.078125,
+        "right": 1280
+      },
+      "screenClient": 698,
+      "screenScroll": 698,
+      "selected": "Claude",
+      "heading": "Task workspace",
+      "route": "explorer",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258.65625,
+        "width": 730.109375,
+        "right": 988.765625
+      },
+      "dock": {
+        "x": 988.765625,
+        "width": 291.234375,
+        "right": 1280
+      },
+      "screenClient": 730,
+      "screenScroll": 730,
+      "selected": "Claude",
+      "heading": "Search",
+      "route": "search",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 527,
+        "right": 785
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Source Control",
+      "route": "source",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 517,
+        "right": 775
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Persist task sessions",
+      "route": "tasks",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 512,
+        "right": 770
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Agent Tree",
+      "route": "agents",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 517,
+        "right": 775
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Inbox",
+      "route": "inbox",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 517,
+        "right": 775
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Verification",
+      "route": "verification",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 517,
+        "right": 775
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Product & Architecture",
+      "route": "product",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 732,
+        "right": 990
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Activity",
+      "route": "activity",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    },
+    {
+      "vw": 1280,
+      "vh": 820,
+      "doc": 1280,
+      "body": 1280,
+      "center": {
+        "x": 258,
+        "width": 517,
+        "right": 775
+      },
+      "dock": {
+        "x": 990,
+        "width": 290,
+        "right": 1280
+      },
+      "screenClient": 732,
+      "screenScroll": 732,
+      "selected": "Claude",
+      "heading": "Settings",
+      "route": "settings",
+      "global_ok": true,
+      "dock_ok": true,
+      "center_ok": true,
+      "screen_ok": true
+    }
+  ],
+  "gallery": [
+    {
+      "label": "Explorer",
+      "purpose": "Browse the selected Task\u2019s multi-repository files with the editor as the central work surface.",
+      "alt": "Explorer design screen",
+      "screenshot": "screenshots/v4/01-explorer.png",
+      "route": "workspace.html?view=explorer",
+      "loaded": true
+    },
+    {
+      "label": "Search",
+      "purpose": "Find files, tasks, agents, approvals and activity in the current Space.",
+      "alt": "Search design screen",
+      "screenshot": "screenshots/v4/02-search.png",
+      "route": "workspace.html?view=search",
+      "loaded": true
+    },
+    {
+      "label": "Source Control",
+      "purpose": "Select the active Task, then inspect its per-repository Changes, Reviews and Integration; status follows the Task.",
+      "alt": "Source Control design screen",
+      "screenshot": "screenshots/v4/03-source-control.png",
+      "route": "workspace.html?view=source",
+      "loaded": true
+    },
+    {
+      "label": "Tasks",
+      "purpose": "Review objectives, acceptance criteria, repository worktrees and assignments.",
+      "alt": "Tasks design screen",
+      "screenshot": "screenshots/v4/04-tasks.png",
+      "route": "workspace.html?view=tasks",
+      "loaded": true
+    },
+    {
+      "label": "Agent Tree",
+      "purpose": "Supervise the depth-0\u20132 Space \u2192 Task \u2192 Agent hierarchy; selection focuses that agent\u2019s right-side CLI terminal.",
+      "alt": "Agent Tree design screen",
+      "screenshot": "screenshots/v4/05-agent-tree.png",
+      "route": "workspace.html?view=agents",
+      "loaded": true
+    },
+    {
+      "label": "Inbox",
+      "purpose": "Handle exact-scope approvals, clarifications, review decisions and health alerts.",
+      "alt": "Inbox design screen",
+      "screenshot": "screenshots/v4/06-inbox.png",
+      "route": "workspace.html?view=inbox",
+      "loaded": true
+    },
+    {
+      "label": "Verification",
+      "purpose": "Inspect per-repository runs, results, logs and evidence.",
+      "alt": "Verification design screen",
+      "screenshot": "screenshots/v4/07-verification.png",
+      "route": "workspace.html?view=verification",
+      "loaded": true
+    },
+    {
+      "label": "Product & Architecture",
+      "purpose": "Read versioned product intent, architecture boundaries and decisions.",
+      "alt": "Product & Architecture design screen",
+      "screenshot": "screenshots/v4/08-product-architecture.png",
+      "route": "workspace.html?view=product",
+      "loaded": true
+    },
+    {
+      "label": "Activity",
+      "purpose": "Follow a filtered timeline of task and agent events.",
+      "alt": "Activity design screen",
+      "screenshot": "screenshots/v4/09-activity.png",
+      "route": "workspace.html?view=activity",
+      "loaded": true
+    },
+    {
+      "label": "Settings",
+      "purpose": "Inspect scoped runtime, policy, appearance and diagnostics settings.",
+      "alt": "Settings design screen",
+      "screenshot": "screenshots/v4/10-settings.png",
+      "route": "workspace.html?view=settings",
+      "loaded": true
+    }
+  ],
+  "errors": [],
+  "external_requests": [
+    "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap",
+    "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2",
+    "https://fonts.gstatic.com/s/dmmono/v16/aFTU7PB1QTsUX8KYthqQBA.woff2",
+    "https://fonts.gstatic.com/s/dmmono/v16/aFTR7PB1QTsUX8KYvumzEYOtbQ.woff2"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-31",
+  "platform": "Windows",
+  "cli_version": "codex-cli 0.165.0-alpha.1.2",
+  "command": "codex exec --ignore-user-config --sandbox read-only --json --ephemeral --color never -- <no-tool marker prompt>",
+  "exit_code": 0,
+  "expected": "AGENTSPACES_WINDOWS_PROVIDER_OK",
+  "actual": "AGENTSPACES_WINDOWS_PROVIDER_OK",
+  "observed_tool_calls": 0,
+  "status": "passed",
+  "scope": "Provider inference only; does not prove app-launched MCP or sandbox file enforcement"
+}

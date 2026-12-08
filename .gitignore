@@ -1,0 +1,5 @@
+artifacts/private/
+artifacts/*.log
+artifacts/downloads/
+/target/
+**/artifacts/private/

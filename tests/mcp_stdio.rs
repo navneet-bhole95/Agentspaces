@@ -1,0 +1,468 @@
+use serde_json::{Value, json};
+use std::io::Write;
+use std::process::{Command, Stdio};
+use tempfile::tempdir;
+
+fn cli(workspace: &std::path::Path, args: &[&str]) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+        .arg("--workspace")
+        .arg(workspace)
+        .args(args)
+        .output()
+        .expect("run agentspaces CLI");
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap_or(Value::Null)
+}
+
+fn rpc(id: u64, method: &str, params: Value) -> Value {
+    json!({"jsonrpc":"2.0","id":id,"method":method,"params":params})
+}
+
+fn call(id: u64, tool: &str, arguments: Value) -> Value {
+    rpc(id, "tools/call", json!({"name":tool,"arguments":arguments}))
+}
+
+fn run_mcp(workspace: &std::path::Path, requests: &[Value]) -> Vec<Value> {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+        .arg("--workspace")
+        .arg(workspace)
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start MCP server");
+    {
+        let input = child.stdin.as_mut().unwrap();
+        for request in requests {
+            serde_json::to_writer(&mut *input, request).unwrap();
+            input.write_all(b"\n").unwrap();
+        }
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "MCP failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect()
+}
+
+fn setup() -> tempfile::TempDir {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let output = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+        .arg("--workspace")
+        .arg(root)
+        .arg("init")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    cli(root, &["space", "create", "alpha", "--title", "Alpha"]);
+    cli(root, &["space", "create", "beta", "--title", "Beta"]);
+    cli(
+        root,
+        &["task", "create", "alpha", "work", "--title", "Work"],
+    );
+    cli(
+        root,
+        &["task", "create", "beta", "foreign", "--title", "Foreign"],
+    );
+    dir
+}
+
+fn initialized() -> Vec<Value> {
+    vec![
+        rpc(
+            1,
+            "initialize",
+            json!({"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"integration-test","version":"1"}}),
+        ),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+    ]
+}
+
+fn register(id: u64, task: &str, key: &str, parent: Option<&str>) -> Value {
+    let mut args =
+        json!({"space":"alpha","task":task,"activity":"Starting work","registration_key":key});
+    if let Some(parent) = parent {
+        args["parent_agent_id"] = json!(parent);
+        args["role"] = json!("reviewer");
+    }
+    call(id, "register_agent", args)
+}
+
+#[test]
+fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
+    let dir = setup();
+    let mut requests = initialized();
+    requests.push(rpc(2, "tools/list", json!({})));
+    requests.push(register(3, "work", "parent-key-0123456789", None));
+    let output = run_mcp(dir.path(), &requests);
+    assert_eq!(output.len(), 3); // initialized notification has no response
+    let names: Vec<_> = output[1]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "register_agent",
+            "report_activity",
+            "request_approval",
+            "check_approval"
+        ]
+    );
+    let tools = output[1]["result"]["tools"].as_array().unwrap();
+    for tool in tools {
+        assert!(
+            tool["annotations"].is_object(),
+            "tool {} must declare annotations",
+            tool["name"]
+        );
+    }
+    let register_tool = tools
+        .iter()
+        .find(|tool| tool["name"] == "register_agent")
+        .unwrap();
+    assert_eq!(register_tool["annotations"]["idempotentHint"], true);
+    let parent: Value = serde_json::from_str(
+        output[2]["result"]["structuredContent"]
+            .as_str()
+            .unwrap_or(""),
+    )
+    .unwrap_or_else(|_| output[2]["result"]["structuredContent"].clone());
+    assert!(!parent["agent_id"].as_str().unwrap().is_empty());
+    for key in [
+        "assignment_path",
+        "todo_path",
+        "memory_path",
+        "pact_path",
+        "workflow_path",
+        "docs_path",
+    ] {
+        let path = std::path::Path::new(parent[key].as_str().unwrap());
+        assert!(path.is_file(), "expected durable path {key}: {path:?}");
+    }
+
+    let mut child_requests = initialized();
+    child_requests.push(register(
+        4,
+        "work",
+        "child-key-01234567890",
+        parent["agent_id"].as_str(),
+    ));
+    let child_output = run_mcp(dir.path(), &child_requests);
+    let child: Value = serde_json::from_str(
+        child_output[1]["result"]["structuredContent"]
+            .as_str()
+            .unwrap_or(""),
+    )
+    .unwrap_or_else(|_| child_output[1]["result"]["structuredContent"].clone());
+    assert_ne!(child["agent_id"], parent["agent_id"]);
+    assert_ne!(child["run_id"], parent["run_id"]);
+    assert_eq!(child["role"], "reviewer");
+}
+
+#[test]
+fn mcp_rejects_foreign_task_and_ignores_no_id_mutation() {
+    let dir = setup();
+    let mut requests = initialized();
+    requests.push(register(3, "foreign", "foreign-key-01234567890", None));
+    requests.push(call(0, "register_agent", json!({
+        "space":"alpha","task":"work","activity":"Should be ignored","registration_key":"ignored-key-0123456789"
+    })).as_object().map(|obj| {
+        let mut no_id = obj.clone();
+        no_id.remove("id");
+        Value::Object(no_id)
+    }).unwrap());
+    let output = run_mcp(dir.path(), &requests);
+    assert_eq!(output.len(), 2); // initialize and failed registration; no-id call is silent
+    assert_eq!(output[1]["id"], 3);
+    let result = &output[1]["result"];
+    assert_eq!(result["isError"], true);
+    let text = result["content"][0]["text"].as_str().unwrap();
+    assert!(
+        text.contains("invalid:") || text.contains("conflict:"),
+        "unexpected error text: {text}"
+    );
+    assert!(text.contains("Next:"));
+    assert_eq!(result["structuredContent"]["error"]["code"], "invalid");
+    assert_eq!(result["structuredContent"]["error"]["retryable"], false);
+    assert!(
+        result["structuredContent"]["error"]["next"]
+            .as_str()
+            .is_some_and(|next| !next.is_empty())
+    );
+    assert!(
+        cli(dir.path(), &["overview", "--json"])
+            .as_array()
+            .is_some_and(|rows| rows.is_empty())
+    );
+}
+
+#[test]
+fn mcp_reports_parse_invalid_params_and_oversized_frames_without_stderr_data() {
+    let dir = setup();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+        .arg("--workspace")
+        .arg(dir.path())
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let input = child.stdin.as_mut().unwrap();
+    input.write_all(b"{\n").unwrap();
+    serde_json::to_writer(&mut *input, &rpc(1, "initialize", json!({"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}))).unwrap();
+    input.write_all(b"\n").unwrap();
+    serde_json::to_writer(
+        &mut *input,
+        &json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+    )
+    .unwrap();
+    input.write_all(b"\n").unwrap();
+    serde_json::to_writer(&mut *input, &call(2, "register_agent", json!({"space":"alpha","task":"work","registration_key":"valid-registration-key","activity":"x","unexpected":true}))).unwrap();
+    input.write_all(b"\n").unwrap();
+    input.write_all(&vec![b'x'; 65 * 1024]).unwrap();
+    input.write_all(b"\n").unwrap();
+    drop(child.stdin.take());
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.stderr.is_empty(),
+        "MCP should keep stdout as the protocol stream and avoid diagnostic noise"
+    );
+    let lines: Vec<Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 4);
+    assert_eq!(lines[0]["error"]["code"], -32700);
+    assert_eq!(lines[1]["result"]["protocolVersion"], "2025-11-25");
+    assert_eq!(lines[2]["error"]["code"], -32602);
+    assert_eq!(lines[3]["error"]["code"], -32700);
+}
+
+#[test]
+fn report_activity_checks_key_and_expected_version() {
+    let dir = setup();
+    let key = "activity-key-01234567890";
+    let mut requests = initialized();
+    requests.push(register(3, "work", key, None));
+    let output = run_mcp(dir.path(), &requests);
+    let registration = output[1]["result"]["structuredContent"].clone();
+    let run_id = registration["run_id"].as_str().unwrap();
+
+    let mut update = initialized();
+    update.push(call(
+        3,
+        "report_activity",
+        json!({
+            "run_id":run_id,"registration_key":key,"expected_version":0,
+            "status":"blocked","activity":"Waiting for owner input","reason":"Need a decision"
+        }),
+    ));
+    let updated = run_mcp(dir.path(), &update);
+    assert_eq!(updated[1]["result"]["isError"], false);
+    assert_eq!(
+        updated[1]["result"]["structuredContent"]["activity_version"],
+        1
+    );
+
+    let mut stale = initialized();
+    stale.push(call(
+        3,
+        "report_activity",
+        json!({
+            "run_id":run_id,"registration_key":key,"expected_version":0,
+            "status":"working","activity":"Stale update"
+        }),
+    ));
+    let stale_out = run_mcp(dir.path(), &stale);
+    assert_eq!(stale_out[1]["result"]["isError"], true);
+
+    let mut forged = initialized();
+    forged.push(call(
+        3,
+        "report_activity",
+        json!({
+            "run_id":run_id,"registration_key":"wrong-key-01234567890","expected_version":1,
+            "status":"working","activity":"Forged update"
+        }),
+    ));
+    let forged_out = run_mcp(dir.path(), &forged);
+    assert_eq!(forged_out[1]["result"]["isError"], true);
+    assert!(!forged_out[1].to_string().contains("wrong-key-01234567890"));
+}
+
+#[test]
+fn approval_round_trip_requires_owner_decision_and_is_scoped_to_requester() {
+    let dir = setup();
+    let key = "approval-key-0123456789";
+    let mut requests = initialized();
+    requests.push(register(3, "work", key, None));
+    let registered = run_mcp(dir.path(), &requests);
+    let registration = &registered[1]["result"]["structuredContent"];
+    let agent_id = registration["agent_id"].as_str().unwrap();
+    let run_id = registration["run_id"].as_str().unwrap();
+
+    let request_args = json!({
+        "run_id":run_id,
+        "registration_key":key,
+        "request_key":"approve-design-1",
+        "scope":"Proceed with the proposed API shape",
+        "rationale":"The API design is ready for implementation"
+    });
+    let mut request = initialized();
+    request.push(call(3, "request_approval", request_args.clone()));
+    let first = run_mcp(dir.path(), &request);
+    assert_eq!(first[1]["result"]["isError"], false);
+    let approval = first[1]["result"]["structuredContent"].clone();
+    let approval_id = approval["id"].as_str().expect("approval id");
+
+    let mut repeated = initialized();
+    repeated.push(call(3, "request_approval", request_args));
+    let repeated_result = run_mcp(dir.path(), &repeated);
+    assert_eq!(
+        repeated_result[1]["result"]["structuredContent"]["id"],
+        approval_id
+    );
+
+    let other_key = "other-run-key-0123456789";
+    let mut other_registration = initialized();
+    other_registration.push(register(3, "work", other_key, None));
+    let other_run = run_mcp(dir.path(), &other_registration);
+    let other = &other_run[1]["result"]["structuredContent"];
+
+    let mut wrong_credentials = initialized();
+    wrong_credentials.push(call(
+        3,
+        "check_approval",
+        json!({"run_id":other["run_id"],"registration_key":other_key,"approval_id":approval_id}),
+    ));
+    let denied = run_mcp(dir.path(), &wrong_credentials);
+    assert_eq!(denied[1]["result"]["isError"], true);
+    assert!(!denied[1].to_string().contains(other_key));
+
+    let mut wrong_key = initialized();
+    wrong_key.push(call(
+        3,
+        "check_approval",
+        json!({"run_id":run_id,"registration_key":"wrong-approval-key-0123","approval_id":approval_id}),
+    ));
+    let denied_key = run_mcp(dir.path(), &wrong_key);
+    assert_eq!(denied_key[1]["result"]["isError"], true);
+    assert!(
+        !denied_key[1]
+            .to_string()
+            .contains("wrong-approval-key-0123")
+    );
+
+    let decided = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+        .arg("--workspace")
+        .arg(dir.path())
+        .args([
+            "approval",
+            "decide",
+            approval_id,
+            "approve",
+            "--reason",
+            "Owner reviewed the scope",
+        ])
+        .output()
+        .expect("decide approval as workspace owner");
+    assert!(
+        decided.status.success(),
+        "approval decision failed: {}",
+        String::from_utf8_lossy(&decided.stderr)
+    );
+
+    let mut check = initialized();
+    check.push(call(
+        3,
+        "check_approval",
+        json!({"run_id":run_id,"registration_key":key,"approval_id":approval_id}),
+    ));
+    let checked = run_mcp(dir.path(), &check);
+    assert_eq!(checked[1]["result"]["isError"], false);
+    assert_eq!(checked[1]["result"]["structuredContent"]["id"], approval_id);
+    assert_eq!(
+        checked[1]["result"]["structuredContent"]["status"],
+        "approved"
+    );
+    assert_eq!(
+        checked[1]["result"]["structuredContent"]["requester_agent_id"],
+        agent_id
+    );
+}
+
+#[test]
+fn registration_response_includes_task_brief_and_parent_role() {
+    let dir = setup();
+    let mut requests = initialized();
+    requests.push(register(3, "work", "brief-parent-key-0123456789", None));
+    let output = run_mcp(dir.path(), &requests);
+    let parent = &output[1]["result"]["structuredContent"];
+    assert_eq!(parent["space_title"], "Alpha");
+    assert_eq!(parent["task_title"], "Work");
+    assert_eq!(parent["task_kind"], "delivery");
+    assert!(parent["parent_role"].is_null());
+    assert!(parent["parent_status"].is_null());
+
+    let parent_id = parent["agent_id"].as_str().unwrap();
+    let mut child_requests = initialized();
+    child_requests.push(register(
+        4,
+        "work",
+        "brief-child-key-01234567890",
+        Some(parent_id),
+    ));
+    let child_output = run_mcp(dir.path(), &child_requests);
+    let child = &child_output[1]["result"]["structuredContent"];
+    assert_eq!(child["space_title"], "Alpha");
+    assert_eq!(child["task_title"], "Work");
+    assert_eq!(child["task_kind"], "delivery");
+    assert_eq!(child["parent_role"], "developer");
+    assert_eq!(child["parent_status"], "registered");
+}
+
+#[test]
+fn failed_registration_never_echoes_the_registration_key() {
+    let dir = setup();
+    let key = "conflict-key-01234567890";
+    let mut requests = initialized();
+    requests.push(register(3, "work", key, None));
+    let first = run_mcp(dir.path(), &requests);
+    assert_eq!(first[1]["result"]["isError"], false);
+
+    let mut conflict = initialized();
+    conflict.push(call(
+        4,
+        "register_agent",
+        json!({
+            "space":"alpha","task":"work","activity":"Conflicting intent",
+            "registration_key":key,"role":"reviewer"
+        }),
+    ));
+    let failed = run_mcp(dir.path(), &conflict);
+    let result = &failed[1]["result"];
+    assert_eq!(result["isError"], true);
+    assert_eq!(result["structuredContent"]["error"]["code"], "conflict");
+    assert_eq!(result["structuredContent"]["error"]["retryable"], false);
+    assert!(
+        !failed[1].to_string().contains(key),
+        "registration key must never be echoed: {result}"
+    );
+}
