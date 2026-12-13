@@ -1,3 +1,7 @@
+pub mod capture;
+pub mod clients;
+pub mod documents;
+pub mod graph;
 mod model;
 mod store;
 mod workflow;
@@ -8,7 +12,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 pub use model::{
     ActivityReport, AgentRow, Approval, ApprovalDecision, BernardError, CheckApproval,
-    RegisterAgent, Registration, ReportActivity, RequestApproval, Space, Task,
+    RegisterAgent, Registration, ReportActivity, Repository, RequestApproval, Space, Task,
 };
 
 pub struct Bernard {

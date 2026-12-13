@@ -10,6 +10,59 @@ use crate::{
 use super::{projects::validate_text, registration::key_hash};
 
 impl Bernard {
+    pub fn link_session(&self, id: &str, session: &str) -> Result<()> {
+        validate_text(session, 512, "Session ID")?;
+        let row = self.inspect_agent(id)?.context("Agent not found")?;
+        ensure!(
+            row.native_session_ref.is_none(),
+            "Agent already has a native session"
+        );
+        match row.provider.as_deref() {
+            Some("codex") => ensure!(
+                uuid::Uuid::parse_str(session).is_ok(),
+                "Expected Codex thread UUID"
+            ),
+            Some("opencode") => ensure!(
+                session.starts_with("ses_")
+                    && session.len() > 4
+                    && session[4..].chars().all(|c| c.is_ascii_alphanumeric()),
+                "Expected OpenCode session ID"
+            ),
+            _ => anyhow::bail!("Use a Claude hook or a supported Codex/OpenCode provider"),
+        }
+        crate::capture::verify_session(row.provider.as_deref().unwrap_or_default(), session)?;
+        let mut conn = store::connect(self.root())?;
+        let tx = store::write(&mut conn)?;
+        let current = store::overview::inspect_agent(&tx, id)?.context("Agent not found")?;
+        ensure!(
+            current.run_id == row.run_id && current.native_session_ref.is_none(),
+            "Run changed during session check"
+        );
+        tx.execute(
+            "UPDATE runs SET native_session_ref=?1 WHERE id=?2",
+            params![session, row.run_id],
+        )?;
+        store::commit(tx)
+    }
+
+    pub fn finish_agent(&self, id: &str, summary: &str) -> Result<ActivityReport> {
+        validate_text(summary, 480, "Verification summary")?;
+        let mut conn = store::connect(self.root())?;
+        let tx = store::write(&mut conn)?;
+        let row = store::overview::inspect_agent(&tx, id)?.context("Agent not found")?;
+        ensure!(row.status != "completed", "Already completed");
+        let at = now()?;
+        tx.execute("UPDATE runs SET status='completed',status_reason=NULL,last_activity_summary=?1,
+            last_activity_source='caller_reported',last_activity_at=?2,activity_version=activity_version+1 WHERE id=?3",
+            params![format!("Owner verified: {summary}"),at,row.run_id])?;
+        store::commit(tx)?;
+        Ok(ActivityReport {
+            run_id: row.run_id,
+            activity_version: row.activity_version + 1,
+            last_activity_at: at,
+        })
+    }
+
     pub fn report_activity(&self, input: ReportActivity) -> Result<ActivityReport> {
         ensure!(
             matches!(

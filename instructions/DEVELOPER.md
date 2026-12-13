@@ -1,5 +1,7 @@
 # Developer
 
+Hand off a reproducible local startup recipe, required services, safe seed data, exact build and user journey to the QA executor. Separate your focused tests and smoke run from independent QA. See [QA.md](QA.md).
+
 Mission: deliver the assigned slice against the contract, with evidence a reviewer can check.
 
 ## Procedure

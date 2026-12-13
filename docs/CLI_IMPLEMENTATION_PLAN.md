@@ -9,13 +9,13 @@ Build Bernard as a local tracker and approval service. Codex, Claude Code and ID
 - `src/bernard` owns Space and Task setup, Agent and Run registration, explicit activity reporting, and approval history. The terminal and MCP stdio both use this library. `state.sqlite3` is local to the selected workspace.
 - The terminal shows Agent, Space, Task, status and last reported activity. The overview marks five minutes of silence on a working Agent as Quiet. An explicit Blocked report carries the Agent's reason. Both use reported activity evidence.
 - By design, the first approval migration stores a text scope and rationale, with a local owner decision. Candidate and criterion references land with result submission. The prompt author and reviewer continue their conversation in the native client.
-- Windows checks cover concurrent registration, interruption recovery, same-Task lineage, versioned activity, v1 migration, and an MCP approval request through local decision and requester read-back. Provider and platform checks are tracked separately in the [supervisor TODO](agent-runs/prototype-native-validation/supervisor/TODO.md).
+- Windows checks cover concurrent registration, interruption recovery, same-Task lineage, versioned activity, v1 migration, and an MCP approval request through local decision and requester read-back. Provider and platform checks are tracked separately in the earlier prototype validation records, which were removed from the release source and are preserved in git history.
 
 ## What to reuse
 
 - Port useful Task/repository persistence and Git worktree behavior from the earlier desktop experiment only if the current product scope requires it. Keep stable IDs, parameterized SQL, argument-vector Git invocation and failure compensation. The earlier source is not included in this tree; historical implementation records remain under `docs/`.
 - Keep MCP stdio framing, bounded inputs, caller validation and retry protection in the CLI adapter. Message inbox, process supervision, result submission and QA acceptance remain future work unless implemented in Bernard and exposed by the root CLI.
-- Keep the earlier desktop validation record as history. The CLI creates a fresh workspace. If a user needs old records imported, define an explicit import that retains old IDs and evidence with their original semantics. [Windows handoff](agent-runs/prototype-native-validation/HANDOFF.md)
+- Keep the earlier desktop validation record as history. The CLI creates a fresh workspace. If a user needs old records imported, define an explicit import that retains old IDs and evidence with their original semantics. The Windows handoff it referenced was removed from the release source and is preserved in git history.
 
 ## Code map
 

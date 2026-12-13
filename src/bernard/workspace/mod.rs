@@ -13,11 +13,12 @@ pub(crate) fn canonicalize_for_init(root: &Path) -> Result<PathBuf> {
 }
 
 pub(crate) fn initialize(root: &Path) -> Result<()> {
-    for name in ["instructions", "spaces", "skills", "learnings"] {
+    for name in ["instructions", "spaces", "skills", "learnings", "orders"] {
         files::directory(root, &root.join(name), true)?;
     }
     let instructions = root.join("instructions");
     for (name, contents) in [
+        ("QA.md", include_str!("../../../instructions/QA.md")),
         ("PACT.md", include_str!("../../../instructions/PACT.md")),
         (
             "ENGINEERING.md",

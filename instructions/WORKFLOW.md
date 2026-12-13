@@ -8,8 +8,8 @@ Route work by risk and coupling, not by job title. Choose the lowest flow that f
 | --- | --- | --- | --- | --- |
 | **Quick** | One file or module; reversible; no public contract; a clear check exists | Developer | Three-line brief, TODO, diff, focused check | Check passes; self-review |
 | **Bounded** | Two to five files; one module; clear acceptance; no structural change | Developer; clean-context Reviewer; one lens if triggered | Brief, five-line design note if triggered, diff, evidence block, findings, fix verification | Acceptance checks and review; one fix loop, at most two rounds |
-| **Feature** | Multiple modules or flows; a new boundary; a migration; material ambiguity | Planner, Developer(s), Reviewer, parent QA or integrator; architect lens only if triggered | SPEC, work graph, per-slice notes, submissions and checks, findings, integration check | Per-slice checks, end-to-end check, review, parent QA |
-| **Epic** | Cross-repo, public contract, auth or security, high blast radius, multi-week | Planner with the architect lens, Manager, workers, Reviewers, QA or integrator | Repo guide, architecture decision, feature list, work graph, merge and rollback plan, rollout check | Integration, human acceptance, rollout check |
+| **Feature** | Multiple modules or flows; a new boundary; a migration; material ambiguity | Planner, Developer(s), Reviewer, independent QA executor and parent; architect lens only if triggered | SPEC, work graph, per-slice notes, submissions and checks, findings, integration check | Per-slice checks, end-to-end check, review, parent QA |
+| **Epic** | Cross-repo, public contract, auth or security, high blast radius, multi-week | Planner with the architect lens, Manager, workers, Reviewers, independent QA executor and parent | Repo guide, architecture decision, feature list, work graph, merge and rollback plan, rollout check | Local end-to-end QA, integration, human acceptance, rollout check |
 
 Most work is Quick or Bounded. Feature is for multi-module work. Epic is rare.
 
@@ -40,11 +40,16 @@ Two or more triggers: use Feature at minimum; consider Epic when the change is c
 | **Build** | Current slice, nearest tests, path-scoped rules | Diff, TODO update | Focused checks pass |
 | **Submit** | Acceptance criteria, diff | Evidence block: base, head or patch digest, commands, results, gaps | Reproducible from the recorded target |
 | **Review** | Exact target, criteria, prior findings, lens | Findings, coverage, verdict | No blocking findings |
-| **Integrate** | Merge plan, end-to-end checks | Integrated revision, evidence | End-to-end check passes |
+| **Integrate** | Merge plan and checks | Integrated revision, runnable build | Target identified and ready for local QA |
+| **Local QA** | [QA.md](QA.md), target, criteria | Real user journeys and observed evidence per criterion | Parent verifies PASS on this revision |
 | **Accept** | All evidence | Decision record | Human or parent QA, not the author |
 | **Learn** | Recurring findings | Guide rule and, where possible, a check | Owner approves |
 
 A phase does not start until the previous artifact exists. When design is triggered, no design note means no dependent build. No evidence, no review. No review bound to the current target, no acceptance.
+
+## Local verification
+
+Read [QA.md](QA.md) before assigning or performing QA. Feature and Epic require independent local end-to-end QA on the integrated target. For Quick or Bounded changes to user behavior, run the changed journey locally as a focused smoke check. An explicit request for QA always invokes the full procedure. Keep test-suite results separate from the QA verdict. Missing setup, tools or evidence block the affected journey.
 
 ## Roles and lenses
 
@@ -54,7 +59,7 @@ A phase does not start until the previous artifact exists. When design is trigge
 | Architect lens | New boundary, public contract, migration, auth, recovery, cross-module ownership | The change fits the existing design |
 | Manager | Feature or Epic with multiple writers | One writer owns the work |
 | Reviewer | Bounded and above | Quick, unless the owner asks |
-| QA or integrator | Feature and above | Quick or Bounded |
+| QA executor | Feature and Epic, or an explicit QA request on any flow | Routine internal checks with no QA request |
 | Performance lens | A loop, timer, query, or allocation scales with input | The change is constant-time and local |
 | Security lens | Trust boundary, input, secret, permission | No boundary is crossed |
 | Data lens | Migration, rollback, idempotency, consistency | No persistent state changes |

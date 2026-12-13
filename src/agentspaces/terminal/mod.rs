@@ -187,7 +187,7 @@ pub fn run(bernard: &Bernard) -> Result<()> {
             header(frame, parts[0], "All Spaces", rows.len(), pending);
             if let Some(id) = &inspected {
                 let lines = match &inspected_row {
-                    Some(row) => inspect::detail(row),
+                    Some(row) => inspect::detail(row, bernard),
                     None => vec![format!("Agent {id} is no longer in the overview.")],
                 };
                 frame.render_widget(

@@ -65,7 +65,17 @@ pub struct RegisterAgent {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct Repository {
+    pub name: String,
+    pub repo_key: String,
+    pub order_path: Option<PathBuf>,
+    pub approved_revision: Option<u64>,
+    pub path: PathBuf,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Registration {
+    pub repositories: Vec<Repository>,
     pub agent_id: String,
     pub run_id: String,
     pub activity_version: i64,
@@ -89,7 +99,10 @@ pub struct Registration {
     pub pact_path: PathBuf,
     pub role_path: PathBuf,
     pub workflow_path: PathBuf,
+    pub qa_path: PathBuf,
     pub docs_path: PathBuf,
+    /// Legacy approved Space guidance for repo-free Tasks only.
+    pub order_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize)]

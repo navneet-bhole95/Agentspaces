@@ -1,13 +1,15 @@
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use rusqlite::{Connection, OptionalExtension, Row};
 
 use crate::{AgentRow, store};
 
 const PROJECTION: &str = "SELECT a.id, r.id, a.parent_agent_id, s.slug, t.slug,
-    r.status, r.status_reason, r.last_activity_summary, r.last_activity_at,
-    r.last_activity_source, r.activity_version, r.provider, r.surface, r.native_session_ref
+    CASE WHEN r.status='registered' AND m.sequence IS NOT NULL THEN 'working' ELSE r.status END,
+    r.status_reason, r.last_activity_summary, r.last_activity_at,
+    CASE WHEN r.status='registered' AND m.sequence IS NOT NULL THEN 'transcript' ELSE r.last_activity_source END, r.activity_version, r.provider, r.surface, r.native_session_ref
     FROM agents a
     JOIN runs r ON r.id = a.current_run_id
+    LEFT JOIN transcript_messages m ON m.sequence=(SELECT max(sequence) FROM transcript_messages WHERE run_id=r.id AND role='assistant')
     JOIN tasks t ON t.id = a.task_id
     JOIN spaces s ON s.id = t.space_id
     WHERE a.ready_at IS NOT NULL AND r.ready_at IS NOT NULL
@@ -15,12 +17,29 @@ const PROJECTION: &str = "SELECT a.id, r.id, a.parent_agent_id, s.slug, t.slug,
 
 pub(crate) fn overview(connection: &Connection) -> Result<Vec<AgentRow>> {
     let mut statement = store::sql(connection.prepare(&format!(
-        "{PROJECTION} ORDER BY r.last_activity_at DESC, a.id LIMIT 500",
+        "{PROJECTION} ORDER BY s.slug, t.slug, r.last_activity_at DESC, a.id LIMIT 500",
     )))?;
     store::sql(store::sql(statement.query_map([], agent_row))?.collect())
 }
 
 pub(crate) fn inspect_agent(connection: &Connection, id: &str) -> Result<Option<AgentRow>> {
+    if id.len() < 36 {
+        ensure!(
+            id.len() >= 8 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-'),
+            "Use at least eight characters of the Agent ID"
+        );
+        let mut statement = store::sql(connection.prepare(&format!(
+            "{PROJECTION} AND substr(a.id, 1, length(?1)) = ?1 ORDER BY a.id LIMIT 2"
+        )))?;
+        let mut rows = store::sql(
+            store::sql(statement.query_map([id], agent_row))?.collect::<rusqlite::Result<Vec<_>>>(),
+        )?;
+        ensure!(
+            rows.len() < 2,
+            "Agent ID prefix is ambiguous; use more characters"
+        );
+        return Ok(rows.pop());
+    }
     store::sql(
         connection
             .query_row(&format!("{PROJECTION} AND a.id = ?1"), [id], agent_row)

@@ -28,13 +28,19 @@ pub(crate) fn initialize(root: &Path) -> Result<()> {
             transaction.execute_batch(migrations::REGISTRATION)?;
             transaction.pragma_update(None, "application_id", migrations::APPLICATION_ID)?;
         }
-        1 | migrations::VERSION => verify_application(&transaction)?,
+        1..=migrations::VERSION => verify_application(&transaction)?,
         version => anyhow::bail!("unsupported workspace schema version {version}"),
     }
     if current_version < 2 {
         transaction.execute_batch(migrations::APPROVALS)?;
-        transaction.pragma_update(None, "user_version", migrations::VERSION)?;
     }
+    if current_version < 3 {
+        transaction.execute_batch(migrations::CAPTURE)?;
+    }
+    if current_version < 4 {
+        transaction.execute_batch(migrations::REPOSITORIES)?;
+    }
+    transaction.pragma_update(None, "user_version", migrations::VERSION)?;
     commit(transaction)
 }
 
@@ -44,10 +50,10 @@ pub(crate) fn connect(root: &Path) -> Result<Connection> {
     if version == 0 {
         anyhow::bail!("workspace is uninitialized; run agentspaces init for this workspace");
     }
-    if version == 1 {
+    if version < migrations::VERSION {
         verify_application(&connection)?;
         anyhow::bail!(
-            "workspace schema version 1 requires an upgrade; run agentspaces init for this workspace"
+            "workspace schema requires an upgrade; run agentspaces init for this workspace"
         );
     }
     ensure!(

@@ -1,5 +1,7 @@
 # Planner
 
+Define the real entry point, local services, disposable fixtures, expected user outcomes and failure recovery per criterion. For Feature and Epic, name an independent QA executor and hand off [QA.md](QA.md) with the plan.
+
 Mission: turn intent into a reviewable Task with a flow, criteria, and a work graph.
 
 ## Procedure

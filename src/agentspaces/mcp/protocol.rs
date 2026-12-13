@@ -20,6 +20,40 @@ pub(super) fn run(bernard: &Bernard) -> anyhow::Result<()> {
     let mut input = stdin.lock();
     let mut output = stdout.lock();
     let mut lifecycle = 0_u8;
+    let (send, receive) = std::sync::mpsc::channel::<(String, String)>();
+    let reader = Bernard::open(bernard.root())?;
+    let worker = std::thread::spawn(move || {
+        let mut selected = std::collections::HashMap::new();
+        loop {
+            let closing = match receive.recv_timeout(std::time::Duration::from_secs(15)) {
+                Ok((id, run)) => {
+                    if selected.insert(id, run).is_some() {
+                        continue;
+                    }
+                    false
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => false,
+                Err(_) => true,
+            };
+            for (id, run) in &selected {
+                if let Ok(Some(row)) = reader.inspect_agent(id)
+                    && row.run_id == *run
+                    && row.native_session_ref.is_some()
+                    && matches!(
+                        row.provider.as_deref(),
+                        Some("codex" | "opencode" | "claude" | "claude-code")
+                    )
+                    && let Err(error) = reader.capture_sync(id, None)
+                    && closing
+                {
+                    eprintln!("Capture incomplete for {}: {error}", &id[..8]);
+                }
+            }
+            if closing {
+                break;
+            }
+        }
+    });
     while let Some(frame) = read_frame(&mut input)? {
         let response = match frame {
             Frame::TooLarge => Some(parse_error()),
@@ -29,8 +63,19 @@ pub(super) fn run(bernard: &Bernard) -> anyhow::Result<()> {
             serde_json::to_writer(&mut output, &response)?;
             output.write_all(b"\n")?;
             output.flush()?;
+            let result = &response["result"]["structuredContent"];
+            if result.get("assignment_path").is_some()
+                && let (Some(agent), Some(run)) =
+                    (result["agent_id"].as_str(), result["run_id"].as_str())
+            {
+                let _ = send.send((agent.to_owned(), run.to_owned()));
+            }
         }
     }
+    drop(send);
+    worker
+        .join()
+        .map_err(|_| anyhow::anyhow!("Capture worker failed"))?;
     Ok(())
 }
 
@@ -168,7 +213,7 @@ fn tools() -> Vec<Value> {
     vec![
         json!({
             "name":"register_agent",
-            "description":"Register or resume this Run before Task work. Call once per Run; reuse the same registration_key for retries and recovery after compaction. Never write the key into a workspace file. Returns the Run identity, durable paths, Task title/kind, and parent role.",
+            "description":"Register or resume this Run before Task work. Call once per Run; reuse the same registration_key for retries and recovery after compaction. Never write the key into a workspace file. Returns the Run identity, durable paths, attached repositories, Task title/kind, and parent role. Read approved repository Orders and WORKFLOW.md. Choose Quick, Bounded, Feature or Epic. Record checks and reviewer handoff. For Feature, Epic or requested QA read qa_path. A separate QA assignment uses role reviewer. Start the real product locally and drive user journeys. Unit and integration tests alone leave QA BLOCKED. Report blocked or completed explicitly.",
             "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true,"openWorldHint":false},
             "inputSchema": {
                 "type":"object",
@@ -259,9 +304,57 @@ fn call_tool(bernard: &Bernard, params: &Value) -> Result<Value, (i64, String)> 
         .to_owned();
     match name {
         "register_agent" => {
-            let request: RegisterAgent = serde_json::from_value(args)
+            let mut request: RegisterAgent = serde_json::from_value(args)
                 .map_err(|_| (-32602, "Invalid registration arguments".to_string()))?;
-            match bernard.register_agent(request) {
+            // A Task-launched client may still load instructions pinned to an older Task.
+            if let (Ok(root), Ok(space), Ok(task)) = (
+                std::env::var("AGENTSPACES_WORKSPACE"),
+                std::env::var("AGENTSPACES_SPACE"),
+                std::env::var("AGENTSPACES_TASK"),
+            ) && (std::fs::canonicalize(root).ok().as_deref() != Some(bernard.root())
+                || request.space != space
+                || request.task != task)
+            {
+                return Err((
+                    -32602,
+                    "Registration conflicts with the workspace or Task selected at client launch"
+                        .into(),
+                ));
+            }
+            if request.parent_agent_id.is_none()
+                && let Some((provider, id)) = crate::connection::launched_session(bernard)
+            {
+                if request.provider.as_ref().is_some_and(|v| v != &provider)
+                    || request
+                        .native_session_ref
+                        .as_ref()
+                        .is_some_and(|v| v != &id)
+                {
+                    return Err((
+                        -32602,
+                        "Registration conflicts with native launch event".into(),
+                    ));
+                }
+                request.provider = Some(provider);
+                request.native_session_ref = Some(id);
+            }
+            // A native client may supply its identity to the MCP child process.
+            // Explicit registration metadata takes precedence over inherited context.
+            if request.native_session_ref.is_none()
+                && request
+                    .provider
+                    .as_deref()
+                    .is_none_or(|provider| provider == "codex")
+                && let Ok(session) = std::env::var("CODEX_THREAD_ID")
+                && uuid::Uuid::parse_str(&session).is_ok()
+            {
+                request.native_session_ref = Some(session);
+                request.provider = Some("codex".into());
+            }
+            let grant = std::env::var("AGENTSPACES_TAKEOVER")
+                .ok()
+                .filter(|_| request.parent_agent_id.is_none());
+            match bernard.register_with_grant(request, grant.as_deref()) {
                 Ok(registration) => {
                     let result = serde_json::to_value(registration).map_err(|_| {
                         (-32603, "Registration response could not be encoded".into())

@@ -4,12 +4,24 @@ AgentSpaces tracks Tasks, approvals and agent activity across coding clients. Th
 
 ## Start here
 
+Attach a repository to an existing Task with `agentspaces task attach helpdesk hd-42 https://github.com/your-org/app.git`. Git clones the repository and Bernard registers it automatically.
+
+On Windows x64, extract the release ZIP and run `.\agentspaces.exe install` in PowerShell. Open a new terminal and run `agentspaces`.
+
+[Windows release candidate quick start](QUICKSTART.md) includes temporary client configuration and recovery.
+
+**[Create your first Task and open your coding client](docs/USING_AGENTSPACES.md)**. Follow one ticket through setup, registration, review and resuming tomorrow.
+
+[Target V1 developer workflow](docs/DEVELOPER_FLOW.md) · [Capture validation](docs/CAPTURE_VALIDATION.md)
+
 Read [the documentation index](docs/README.md) for the handoff reading order, project constraints, validation evidence, and prototype entry points.
 
 - Canonical product and engineering documents are in [docs/](docs/).
 - Historical Tauri desktop implementation files were removed from this application tree. See [the validation record](docs/VALIDATION.md) for the earlier experiment's bounded evidence.
 
-## Run the terminal prototype
+## Run the terminal application
+
+The V1 development branch uses workspace schema 4. Before upgrading an existing workspace, back it up and stop earlier clients. Upgrade the CLI, MCP and watcher together and run `agentspaces --workspace <path> init`. Older binaries cannot open the upgraded database.
 
 Build with `cargo build --locked`. Put the resulting `agentspaces` binary on your PATH, or run it from `target/debug/`. On Windows the executable is `agentspaces.exe`.
 
@@ -93,4 +105,12 @@ The [Engineering PACT](instructions/ENGINEERING.md) covers design handoffs, code
 
 ## Status
 
-The terminal app covers Space and Task setup, Agent registration, parent links, activity reports, and local approval decisions. Agent messaging, result submission, parent QA, session start/stop, repositories and transcript capture are not implemented in the current CLI. See the [implementation plan](docs/CLI_IMPLEMENTATION_PLAN.md) and [code-reading guide](docs/code-guide/README.md) for the source boundaries and remaining work.
+Conversation capture supports Codex history, OpenCode exports and Claude hook transcripts. Rex integration is optional. See [capture commands and verification](docs/CAPTURE.md).
+
+Run `agentspaces task graph-handoff path/to/product-graph.json` to inspect how a
+Task graph change affects its handoff. The file contains `previous` and `current`
+node arrays. Each node has an `id`, a `rule` (text or null), and a `needs` array of
+dependency IDs. The command prints JSON with each current node's revision and
+status (`recheck`, `unchanged`, or `blocked`).
+
+The terminal app supports Task repository attachment, native client launch and resume, Agent registration, parent links, activity reports, capture and local approvals. Use the native client for conversation, delegation and stopping a session. Structured result submission and parent QA remain pending.

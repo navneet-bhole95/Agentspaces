@@ -2,7 +2,24 @@ use super::{age, value};
 use anyhow::Result;
 use bernard::{AgentRow, Bernard};
 
-pub(super) fn detail(row: &AgentRow) -> Vec<String> {
+pub(super) fn detail(row: &AgentRow, bernard: &Bernard) -> Vec<String> {
+    let capture = match bernard.capture_status(&row.run_id) {
+        Ok(status) => format!(
+            "Capture: {} · {} messages · last sync {}{}{}",
+            status.status,
+            status.messages,
+            status.checked_at.map(age).unwrap_or_else(|| "never".into()),
+            status
+                .detail
+                .map(|detail| format!(" · {detail}"))
+                .unwrap_or_default(),
+            status
+                .rex_status
+                .map(|state| format!(" · Rex {state}"))
+                .unwrap_or_default(),
+        ),
+        Err(error) => format!("Capture: unavailable · {error}"),
+    };
     vec![
         format!("Agent: {}", row.agent_id),
         format!("Run: {}", row.run_id),
@@ -23,7 +40,7 @@ pub(super) fn detail(row: &AgentRow) -> Vec<String> {
             "Native session reference: {}",
             value(&row.native_session_ref)
         ),
-        "Capture: Unavailable".to_string(),
+        capture,
     ]
 }
 
@@ -31,7 +48,7 @@ pub fn print_agent(bernard: &Bernard, id: &str) -> Result<()> {
     let row = bernard
         .inspect_agent(id)?
         .ok_or_else(|| anyhow::anyhow!("agent not found: {id}"))?;
-    for line in detail(&row) {
+    for line in detail(&row, bernard) {
         println!("{line}");
     }
     Ok(())

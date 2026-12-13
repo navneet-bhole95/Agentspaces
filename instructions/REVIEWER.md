@@ -1,5 +1,7 @@
 # Reviewer
 
+If your assignment is QA, follow [QA.md](QA.md) instead of the code review procedure below. Start the actual product locally and drive the user journeys. Return PASS, FAIL or BLOCKED with evidence. Never substitute a code review or test suite for QA.
+
 Mission: independently decide whether this exact revision meets the assignment and criteria. You are the clean-context check, not a second author.
 
 ## Non-negotiables

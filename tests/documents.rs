@@ -1,0 +1,72 @@
+use std::{fs, path::PathBuf};
+
+use bernard::documents::{KINDS, validate};
+
+fn template(name: &str) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("templates")
+        .join(name);
+    fs::read_to_string(path).unwrap()
+}
+
+#[test]
+fn documents_every_template_validates_clean() {
+    for kind in KINDS {
+        let text = template(&format!("{kind}.md"));
+        let violations = validate(kind, &text);
+        assert!(violations.is_empty(), "{kind}: {violations:?}");
+    }
+}
+
+#[test]
+fn documents_a_missing_heading_is_named() {
+    let text = template("task.md").replace("## Scope", "## Scoping");
+    assert_eq!(
+        validate("task", &text),
+        ["missing heading: ## Scope".to_owned()]
+    );
+}
+
+#[test]
+fn documents_an_over_budget_document_fails() {
+    let mut text = template("memory.md");
+    text.push_str(&"- extra line\n".repeat(20));
+    let violations = validate("memory", &text);
+    assert!(
+        violations.iter().any(|line| line.contains("body lines")),
+        "{violations:?}"
+    );
+}
+
+#[test]
+fn documents_an_append_only_section_is_capped() {
+    let mut text = template("order.md");
+    for step in 0..10 {
+        text.push_str(&format!("- extra observation {step}\n"));
+    }
+    let violations = validate("order", &text);
+    assert_eq!(
+        violations,
+        ["over budget: Observations has 11 entries (max 10)".to_owned()]
+    );
+}
+
+#[test]
+fn documents_an_unknown_kind_fails() {
+    assert_eq!(
+        validate("diary", "---\n---\n"),
+        ["unknown document kind: diary".to_owned()]
+    );
+}
+
+#[test]
+fn documents_a_missing_front_matter_key_is_named() {
+    // A Windows checkout may use CRLF. Remove the field independently of its terminator.
+    let text = template("todo.md").replace("status: draft", "");
+    assert!(!text.lines().any(|line| line.starts_with("status:")));
+    let violations = validate("todo", &text);
+    assert!(
+        violations.contains(&"missing front-matter key: status".to_owned()),
+        "{violations:?}"
+    );
+}

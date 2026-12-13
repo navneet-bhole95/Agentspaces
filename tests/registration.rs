@@ -36,6 +36,137 @@ fn input(key: &str) -> RegisterAgent {
 }
 
 #[test]
+fn archive_leaves_the_overview_and_keeps_history() -> Result<()> {
+    let (directory, tracker) = fixture()?;
+    let key = Uuid::new_v4().to_string();
+    let registration = tracker.register_agent(input(&key))?;
+    let agent_id = registration.agent_id.clone();
+
+    // A registered Agent is protected from accidental archiving.
+    let error = tracker
+        .archive_agent(&agent_id, false)
+        .expect_err("active Agent must not archive without force");
+    assert!(error.to_string().contains("pass --force"));
+
+    // The working arm of the guard is pinned too, not just registered.
+    tracker.report_activity(ReportActivity {
+        run_id: registration.run_id.clone(),
+        registration_key: key,
+        expected_version: registration.activity_version,
+        status: "working".into(),
+        activity: "Now working".into(),
+        reason: None,
+    })?;
+    let error = tracker
+        .archive_agent(&agent_id, false)
+        .expect_err("working Agent must not archive without force");
+    assert!(error.to_string().contains("pass --force"));
+    assert!(tracker.inspect_agent(&agent_id)?.is_some());
+
+    // Forced archive hides the Agent but keeps its notes on disk.
+    let row = tracker.archive_agent(&agent_id, true)?;
+    assert_eq!(row.status, "working");
+    assert!(tracker.inspect_agent(&agent_id)?.is_none());
+    let folder = directory
+        .path()
+        .join("spaces")
+        .join("platform")
+        .join("tasks")
+        .join("explore")
+        .join("agents")
+        .join(&agent_id);
+    assert!(folder.join("ASSIGNMENT.md").is_file());
+    Ok(())
+}
+
+#[test]
+fn registration_delivers_the_space_order_and_its_revision() -> Result<()> {
+    let (directory, tracker) = fixture()?;
+    let registration = tracker.register_agent(input(&Uuid::new_v4().to_string()))?;
+    assert!(
+        registration.order_path.is_none(),
+        "a Space without an Order must not deliver one"
+    );
+
+    let order = directory
+        .path()
+        .join("spaces")
+        .join("platform")
+        .join("ORDER.md");
+    fs::write(
+        &order,
+        "---\nid: order-platform\ntype: order\nowner: owner\ncreated: 2026-12-14\nrevision: 1\nstatus: approved\nlinks: none\n---\n\n# Order\n\n## Stack and versions\nRust.\n",
+    )?;
+    let second = tracker.register_agent(RegisterAgent {
+        task: "deliver".into(),
+        ..input(&Uuid::new_v4().to_string())
+    })?;
+    let delivered = second
+        .order_path
+        .expect("the second Task must receive the Space Order");
+    assert_eq!(fs::read_to_string(delivered)?, fs::read_to_string(&order)?);
+
+    // An amendment promoted by its owner bumps the revision; a later Task
+    // registration delivers the amended file without any manual linking.
+    let amended = fs::read_to_string(&order)?.replacen("revision: 1", "revision: 2", 1);
+    fs::write(&order, amended)?;
+    let third = tracker.register_agent(input(&Uuid::new_v4().to_string()))?;
+    let delivered = third
+        .order_path
+        .expect("the amended Order must be delivered");
+    let text = fs::read_to_string(delivered)?;
+    assert!(text.contains("revision: 2"));
+    assert!(text.contains("## Stack and versions"));
+    Ok(())
+}
+
+#[test]
+fn overview_groups_spaces_then_tasks_before_activity() -> Result<()> {
+    let (_directory, tracker) = fixture()?;
+    tracker.create_space("alpha", "Alpha")?;
+    tracker.create_task("alpha", "work", "Work", false)?;
+    for (space, task) in [
+        ("platform", "explore"),
+        ("alpha", "work"),
+        ("platform", "deliver"),
+    ] {
+        tracker.register_agent(RegisterAgent {
+            space: space.into(),
+            task: task.into(),
+            ..input(&Uuid::new_v4().to_string())
+        })?;
+    }
+    let groups: Vec<_> = tracker
+        .overview()?
+        .into_iter()
+        .map(|row| (row.space_slug, row.task_slug))
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("alpha", "work"),
+            ("platform", "deliver"),
+            ("platform", "explore")
+        ]
+        .map(|(space, task)| (space.to_string(), task.to_string()))
+    );
+    Ok(())
+}
+
+#[test]
+fn agent_inspection_accepts_short_ids() -> Result<()> {
+    let (_directory, tracker) = fixture()?;
+    let registered = tracker.register_agent(input(&Uuid::new_v4().to_string()))?;
+    let row = tracker
+        .inspect_agent(&registered.agent_id[..8])?
+        .expect("short ID resolves registered agent");
+    assert_eq!(row.agent_id, registered.agent_id);
+    assert!(tracker.inspect_agent(&registered.agent_id[..7]).is_err());
+    assert!(tracker.inspect_agent("%%%%%%%%").is_err());
+    Ok(())
+}
+
+#[test]
 fn explicit_init_and_repeat_registration_preserve_agent_files() -> Result<()> {
     let empty = tempfile::tempdir()?;
     assert!(Bernard::open(empty.path()).is_err());
@@ -95,6 +226,7 @@ fn init_installs_runtime_instruction_files() -> Result<()> {
         "DEVELOPER.md",
         "REVIEWER.md",
         "WORKFLOW.md",
+        "QA.md",
         "DOCS.md",
     ] {
         assert!(
@@ -362,5 +494,79 @@ fn concurrent_project_creation_keeps_the_winning_title_and_brief_consistent() ->
         Some(format!("# {}", winner.title).as_str())
     );
     assert_eq!(tracker.create_space("shared", &winner.title)?.id, winner.id);
+    Ok(())
+}
+
+#[test]
+fn owner_grant_binds_client_task_and_single_new_run() -> Result<()> {
+    let (_d, b) = fixture()?;
+    let original_key = Uuid::new_v4().to_string();
+    let first = b.register_agent(input(&original_key))?;
+    fs::write(&first.memory_path, "keep decision")?;
+    let token = b.issue_takeover(&first.agent_id[..8], "opencode")?;
+    let mut fresh = input(&Uuid::new_v4().to_string());
+    assert!(b.register_with_grant(fresh.clone(), Some(&token)).is_err());
+    fresh.provider = Some("opencode".into());
+    fresh.task = "deliver".into();
+    assert!(b.register_with_grant(fresh.clone(), Some(&token)).is_err());
+    fresh.task = "explore".into();
+    let second = b.register_with_grant(fresh.clone(), Some(&token))?;
+    assert_eq!(first.agent_id, second.agent_id);
+    assert_ne!(first.run_id, second.run_id);
+    assert_eq!(fs::read_to_string(second.memory_path)?, "keep decision");
+    assert_eq!(
+        b.register_with_grant(fresh.clone(), Some(&token))?.run_id,
+        second.run_id
+    );
+    fresh.registration_key = Uuid::new_v4().to_string();
+    assert!(b.register_with_grant(fresh.clone(), Some(&token)).is_err());
+    fresh.resume_agent_id = Some(first.agent_id);
+    fresh.previous_run_key = Some(original_key);
+    assert!(b.register_agent(fresh.clone()).is_err());
+    b.revoke_takeover(&token)?;
+    Ok(())
+}
+
+#[test]
+fn reviewer_handoff_keeps_parent_and_explicit_completion() -> Result<()> {
+    let (_d, b) = fixture()?;
+    let parent = b.register_agent(input(&Uuid::new_v4().to_string()))?;
+    let mut child = input(&Uuid::new_v4().to_string());
+    child.parent_agent_id = Some(parent.agent_id.clone());
+    child.role = Some("reviewer".into());
+    let reviewer = b.register_agent(child.clone())?;
+    assert_eq!(
+        reviewer.parent_agent_id.as_deref(),
+        Some(parent.agent_id.as_str())
+    );
+    assert!(reviewer.role_path.ends_with("REVIEWER.md"));
+    assert!(b.archive_agent(&parent.agent_id, true).is_err());
+    b.finish_agent(&reviewer.agent_id, "Verified reproduction and regression")?;
+    assert_eq!(
+        b.inspect_agent(&reviewer.agent_id)?.unwrap().status,
+        "completed"
+    );
+    assert_ne!(
+        b.inspect_agent(&parent.agent_id)?.unwrap().status,
+        "completed"
+    );
+    Ok(())
+}
+
+#[test]
+fn qa_guidance_reaches_existing_workspaces_and_preserves_owner_edits() -> Result<()> {
+    let (dir, tracker) = fixture()?;
+    let file = dir.path().join("instructions/QA.md");
+    fs::remove_file(&file)?;
+    let mut req = input(&Uuid::new_v4().to_string());
+    req.role = Some("reviewer".into());
+    let reg = tracker.register_agent(req.clone())?;
+    assert_eq!(file.canonicalize()?, reg.qa_path.canonicalize()?);
+    let qa = fs::read_to_string(&reg.qa_path)?;
+    assert!(qa.contains("If only unit or integration tests ran, QA is BLOCKED"));
+    assert!(fs::read_to_string(reg.role_path)?.contains("QA.md"));
+    fs::write(&file, "Owner QA procedure")?;
+    let again = tracker.register_agent(req)?;
+    assert_eq!(fs::read_to_string(again.qa_path)?, "Owner QA procedure");
     Ok(())
 }

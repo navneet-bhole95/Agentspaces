@@ -61,7 +61,7 @@ The active product direction is the terminal CLI; root `src/bernard` currently i
 
 - [`docs/CLI_ARCHITECTURE.md`](../CLI_ARCHITECTURE.md) is explicitly a proposal. Its future modules and provider boundaries are not all present in the current tree.
 - [`docs/CLI_PRODUCT_SPEC.md`](../CLI_PRODUCT_SPEC.md) describes the intended product, including results/reviews, messaging, repositories and transcript behavior. Check this guide's implemented-feature list before saying any of those flows work.
-- `docs/agent-runs/prototype-native-validation/HANDOFF.md` and supervisor records preserve earlier desktop-experiment context. Their Control Plane, message polling and stop notes are historical unless current source implements them.
+- The earlier desktop-experiment handoff and supervisor records were removed from the release source and are preserved in git history. Their Control Plane, message polling and stop notes were historical unless current source implements them.
 - Root `README.md` and the actual Cargo targets identify the terminal CLI as the active app.
 
 Open product gaps to settle later: which parts of the old Tauri messaging/control-plane model should be carried into Bernard; whether CLI sessions remain entirely provider-owned or any supported client launcher is required; and which data belongs to a Run versus an Agent. This guide records the gap and does not decide those product questions.

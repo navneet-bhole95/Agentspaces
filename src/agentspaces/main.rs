@@ -1,4 +1,7 @@
 mod commands;
+mod connection;
+#[cfg(windows)]
+mod install;
 mod mcp;
 mod terminal;
 

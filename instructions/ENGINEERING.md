@@ -39,7 +39,7 @@ Then read the existing code. Reuse what satisfies the contract; do not copy a pa
 
 ## Verify and maintain
 
-- Match QA to the risk. Check a local change with a focused test or smoke run. For a core flow, run end to end, exercise the important failure or recovery path, and give the Reviewer the exact revision and evidence. Report any verification gap.
+- Run focused tests during development. For changed user behavior, launch the local product and exercise the affected journey. Follow [QA.md](QA.md) for independent QA. Unit and integration tests alone cannot satisfy it.
 - For a performance-sensitive path, name every loop, timer, query, or allocation that scales with input, every per-item I/O, and every unbounded buffer. Compare each to the contract. Require a measurement or a complexity argument; a run on the sample is not evidence.
 - Use the repository's guide for its framework conventions, file placement, and worked examples. Check code and CI when a rule is unclear. Raise a conflicting or risky pattern with a concrete example before propagating it.
 - Update guidance when an agreed change would alter a future Agent's decision. Common triggers are a new boundary, framework or CI changes, or a repeated defect with a verified remedy. Keep one rule in one owning document and link it where needed.

@@ -27,7 +27,26 @@ fn call(id: u64, tool: &str, arguments: Value) -> Value {
 }
 
 fn run_mcp(workspace: &std::path::Path, requests: &[Value]) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+    run_mcp_context(workspace, requests, None)
+}
+
+fn run_mcp_context(
+    workspace: &std::path::Path,
+    requests: &[Value],
+    task: Option<&str>,
+) -> Vec<Value> {
+    let mut server = Command::new(env!("CARGO_BIN_EXE_agentspaces"));
+    server
+        .env_remove("AGENTSPACES_WORKSPACE")
+        .env_remove("AGENTSPACES_SPACE")
+        .env_remove("AGENTSPACES_TASK");
+    if let Some(task) = task {
+        server
+            .env("AGENTSPACES_WORKSPACE", workspace)
+            .env("AGENTSPACES_SPACE", "alpha")
+            .env("AGENTSPACES_TASK", task);
+    }
+    let mut child = server
         .arg("--workspace")
         .arg(workspace)
         .arg("mcp")
@@ -98,6 +117,23 @@ fn register(id: u64, task: &str, key: &str, parent: Option<&str>) -> Value {
         args["role"] = json!("reviewer");
     }
     call(id, "register_agent", args)
+}
+
+#[test]
+fn launched_task_rejects_stale_client_instructions() {
+    let dir = setup();
+    let mut requests = initialized();
+    requests.push(register(2, "work", "task-bound-key-0123456789", None));
+    let rejected = run_mcp_context(dir.path(), &requests, Some("other"));
+    assert_eq!(rejected[1]["error"]["code"], -32602);
+    assert_eq!(cli(dir.path(), &["overview", "--json"]), json!([]));
+    let accepted = run_mcp_context(dir.path(), &requests, Some("work"));
+    assert!(
+        accepted[1]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("repositories")
+    );
 }
 
 #[test]

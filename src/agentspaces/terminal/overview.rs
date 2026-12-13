@@ -12,11 +12,12 @@ use ratatui::{
 };
 
 pub fn print_overview(bernard: &Bernard) -> Result<()> {
+    eprintln!("Workspace: {}", bernard.root().display());
     println!("Agent\tSpace\tTask\tStatus\tLast activity\tActivity source\tParent");
     for row in bernard.overview()? {
         println!(
             "{}\t{}\t{}\t{}\t{} ({})\t{}\t{}",
-            row.agent_id,
+            short_id(&row.agent_id),
             row.space_slug,
             row.task_slug,
             row.status,

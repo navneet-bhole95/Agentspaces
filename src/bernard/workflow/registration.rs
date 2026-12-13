@@ -1,11 +1,13 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, ensure};
+use rusqlite::params;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{
-    Bernard, BernardError, RegisterAgent, Registration, Space, Task,
+    AgentRow, Bernard, BernardError, RegisterAgent, Registration, Space, Task,
+    model::now,
     store::{self, agents},
     workspace::files,
 };
@@ -24,7 +26,54 @@ struct Scaffold<'a> {
 }
 
 impl Bernard {
+    /// An owner launch may authorize one new Run. Never expose this operation over MCP.
+    pub fn issue_takeover(&self, id: &str, client: &str) -> Result<String> {
+        ensure!(
+            matches!(client, "codex" | "claude" | "opencode"),
+            "unsupported client"
+        );
+        let mut conn = store::connect(self.root())?;
+        let tx = store::write(&mut conn)?;
+        let row = store::overview::inspect_agent(&tx, id)?.context("Agent not found")?;
+        let token = Uuid::new_v4().to_string();
+        // Optional capability storage is additive, so pre-RC watchers can continue using v4.
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS takeover_grants(
+            agent_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, provider TEXT NOT NULL,
+            digest TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL, used_by TEXT)",
+        )?;
+        tx.execute("DELETE FROM takeover_grants WHERE expires<=?1", [now()?])?;
+        tx.execute(
+            "INSERT OR REPLACE INTO takeover_grants VALUES(?1,?2,?3,?4,?5,NULL)",
+            params![
+                row.agent_id,
+                row.run_id,
+                client,
+                key_hash(&token)?,
+                now()? + 600_000
+            ],
+        )?;
+        store::commit(tx)?;
+        Ok(token)
+    }
+
+    pub fn revoke_takeover(&self, token: &str) -> Result<()> {
+        store::connect(self.root())?.execute(
+            "DELETE FROM takeover_grants WHERE digest=?1",
+            [key_hash(token)?],
+        )?;
+        Ok(())
+    }
+
     pub fn register_agent(&self, input: RegisterAgent) -> Result<Registration> {
+        self.register_with_grant(input, None)
+    }
+
+    pub fn register_with_grant(
+        &self,
+        mut input: RegisterAgent,
+        grant: Option<&str>,
+    ) -> Result<Registration> {
         validate_text(&input.activity, 512, "Registration activity")?;
         let role = input.role.as_deref();
         ensure!(
@@ -49,6 +98,31 @@ impl Bernard {
         let transaction = store::write(&mut connection)?;
         let space = resolve_space(&transaction, &input.space)?;
         let task = resolve_task(&transaction, &space, &input.task)?;
+        if let Some(token) = grant {
+            ensure!(
+                input.parent_agent_id.is_none() && input.previous_run_key.is_none(),
+                "Conflicting takeover request"
+            );
+            let provider = match input.provider.as_deref() {
+                Some("claude-code") => "claude",
+                Some(v) => v,
+                None => anyhow::bail!("Takeover requires a provider"),
+            };
+            ensure!(
+                input.native_session_ref.is_some(),
+                "Takeover requires the new native session"
+            );
+            let id:String=transaction.query_row(
+                "UPDATE takeover_grants SET used_by=?1 WHERE digest=?2 AND expires>?3 AND provider=?4
+                 AND (used_by=?1 OR (used_by IS NULL AND run_id=(SELECT current_run_id FROM agents WHERE id=takeover_grants.agent_id)
+                 AND NOT EXISTS (SELECT 1 FROM runs WHERE agent_id=takeover_grants.agent_id AND ready_at IS NULL))) RETURNING agent_id",
+                 params![hash,key_hash(token)?,now()?,provider],|row|row.get(0)).context("Takeover expired, already used or wrong client")?;
+            ensure!(
+                input.resume_agent_id.as_ref().is_none_or(|v| v == &id),
+                "Wrong takeover target"
+            );
+            input.resume_agent_id = Some(id);
+        }
         let (agent, run) = if let Some(run) = agents::run_for_key(&transaction, &hash)? {
             let agent = agents::agent(&transaction, &run.agent_id)?;
             let parent_matches = match (&input.resume_agent_id, &input.parent_agent_id) {
@@ -88,11 +162,13 @@ impl Bernard {
                     role.is_none_or(|role| role == agent.role),
                     "resume cannot change an Agent’s role"
                 );
-                let key = input
-                    .previous_run_key
-                    .as_deref()
-                    .context("resume requires a previous Run credential")?;
-                authorize_resume(&transaction, &agent, key, None)?;
+                if grant.is_none() {
+                    let key = input
+                        .previous_run_key
+                        .as_deref()
+                        .context("resume requires a previous Run credential")?;
+                    authorize_resume(&transaction, &agent, key, None)?;
+                }
                 agent
             } else {
                 let role = role.unwrap_or(if task.kind == "discovery" {
@@ -180,9 +256,31 @@ impl Bernard {
         };
         let role_path = instructions.join(role_file);
         let workflow_path = instructions.join("WORKFLOW.md");
+        // Older workspaces can open without init. Add only the missing procedure.
+        let qa_path = instructions.join("QA.md");
+        files::write_new(
+            self.root(),
+            &qa_path,
+            include_bytes!("../../../instructions/QA.md"),
+        )?;
         let docs_path = instructions.join("DOCS.md");
         for path in [&pact_path, &role_path, &workflow_path, &docs_path] {
             files::ordinary_file(self.root(), path, false)?;
+        }
+        let mut repositories = self.task_repositories(&space.id, &task.id)?;
+        // Never direct a client to read a draft. task repos exposes authoring destinations.
+        let order_candidate = space_path.join("ORDER.md");
+        let order_path = if repositories.is_empty()
+            && super::repositories::approved_revision(self.root(), &order_candidate)?.is_some()
+        {
+            Some(order_candidate)
+        } else {
+            None
+        };
+        for repo in &mut repositories {
+            if repo.approved_revision.is_none() {
+                repo.order_path = None;
+            }
         }
         for ancestor in ancestors {
             let path = agents.join(agent_component(&ancestor)?);
@@ -203,6 +301,7 @@ impl Bernard {
             }
         }
         Ok(Registration {
+            repositories,
             agent_id: agent.id.clone(),
             run_id: run.id.clone(),
             activity_version: run.activity_version,
@@ -226,8 +325,40 @@ impl Bernard {
             pact_path,
             role_path,
             workflow_path,
+            qa_path,
             docs_path,
+            order_path,
         })
+    }
+}
+
+impl Bernard {
+    /// Archive an Agent so it leaves the overview while its notes and
+    /// captured transcript remain on disk. Refuses while its Run reports
+    /// working unless forced. Owner CLI command; history is not deleted.
+    pub fn archive_agent(&self, id: &str, force: bool) -> Result<AgentRow> {
+        let mut connection = store::connect(self.root())?;
+        let transaction = store::write(&mut connection)?;
+        let row = store::overview::inspect_agent(&transaction, id)?
+            .with_context(|| format!("No Agent matches {id}"))?;
+        ensure!(
+            force || !matches!(row.status.as_str(), "registered" | "working" | "blocked"),
+            "{} is {} and may still be active; pass --force to archive it anyway",
+            row.agent_id,
+            row.status
+        );
+        let children: bool = transaction.query_row(
+            "SELECT EXISTS(SELECT 1 FROM agents WHERE parent_agent_id=?1 AND archived_at IS NULL)",
+            [&row.agent_id],
+            |r| r.get(0),
+        )?;
+        ensure!(!children, "Archive child agents first");
+        store::sql(transaction.execute(
+            "UPDATE agents SET archived_at=?2 WHERE id=?1",
+            params![row.agent_id, now()?],
+        ))?;
+        store::commit(transaction)?;
+        Ok(row)
     }
 }
 
@@ -256,6 +387,10 @@ fn authorize_resume(
     before_sequence: Option<i64>,
 ) -> Result<()> {
     let previous = agents::run_for_key(connection, &key_hash(key)?)?;
+    if before_sequence.is_none() {
+        let current:bool=connection.query_row("SELECT EXISTS(SELECT 1 FROM agents a JOIN runs r ON r.id=a.current_run_id WHERE a.id=?1 AND r.retry_key_hash=?2 AND NOT EXISTS(SELECT 1 FROM runs WHERE agent_id=a.id AND sequence>r.sequence))",params![agent.id,key_hash(key)?],|r|r.get(0))?;
+        ensure!(current, "Only the current Run can authorize a new Run");
+    }
     ensure!(
         previous.is_some_and(|run| run.ready
             && run.agent_id == agent.id

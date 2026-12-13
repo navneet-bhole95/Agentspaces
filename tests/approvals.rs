@@ -213,7 +213,7 @@ fn explicit_init_upgrades_a_v1_workspace_and_preserves_registered_runs() -> Resu
     let agent = tracker.register_agent(registration(&key))?;
     let database = directory.path().join("state.sqlite3");
     let sqlite = Connection::open(&database)?;
-    sqlite.execute_batch("DROP TABLE approvals; PRAGMA user_version = 1;")?;
+    sqlite.execute_batch("DROP TABLE task_repositories; DROP TABLE transcript_messages; DROP TABLE capture_sources; DROP TABLE approvals; PRAGMA user_version = 1;")?;
     let error = match Bernard::open(directory.path()) {
         Ok(_) => panic!("ordinary open unexpectedly accepted v1"),
         Err(error) => error,

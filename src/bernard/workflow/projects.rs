@@ -90,7 +90,7 @@ impl Bernard {
         files::directory(self.root(), &path.join("agents"), true)?;
         create_docs(self, &path)?;
         let mut brief =
-            include_str!("../../../templates/TASK.md").replacen("<Task name>", title, 1);
+            include_str!("../../../templates/task.md").replacen("<Task name>", title, 1);
         if discovery {
             brief = brief.replace(
                 "<Repository name and purpose, or “None — discovery Task”>",
