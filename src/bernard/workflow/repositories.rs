@@ -19,7 +19,7 @@ fn client_path(p: &Path) -> PathBuf {
     p.to_path_buf()
 }
 
-fn git(dir: &Path) -> Command {
+pub(crate) fn git(dir: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(dir)
         .env_remove("GIT_DIR")
@@ -279,6 +279,7 @@ impl Bernard {
             return Err(error);
         }
         repo.path = path;
+        self.index_attached(&repo);
         Ok(repo)
     }
 
@@ -379,6 +380,7 @@ impl Bernard {
             tx.execute("INSERT INTO task_repositories(task_id,name,repo_key,attached_at) VALUES(?1,?2,?3,?4)",params![task.id,name,repo_key,now()?])?;
         }
         store::commit(tx)?;
+        self.index_attached(&repo);
         Ok(repo)
     }
 

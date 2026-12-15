@@ -1,5 +1,5 @@
 mod activity;
 mod approvals;
-mod projects;
+pub(crate) mod projects;
 mod registration;
-mod repositories;
+pub(crate) mod repositories;

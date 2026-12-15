@@ -15,6 +15,8 @@ pub use model::{
     RegisterAgent, Registration, ReportActivity, Repository, RequestApproval, Space, Task,
 };
 
+pub use store::browser::{Browser, Group, Page};
+
 pub struct Bernard {
     root: PathBuf,
 }
@@ -45,3 +47,4 @@ impl Bernard {
         store::overview::inspect_agent(&store::connect(&self.root)?, id)
     }
 }
+pub mod index;

@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug)]
 pub enum BernardError {
     Busy,
+    ResumeChoice(String),
     Conflict(&'static str),
     Provisioning(anyhow::Error),
     WorkspaceIntegrity(anyhow::Error),
@@ -17,6 +18,10 @@ pub enum BernardError {
 impl fmt::Display for BernardError {
     fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::ResumeChoice(options) => write!(
+                output,
+                "Existing Task agents (id, client, state): {options}"
+            ),
             Self::Busy => output.write_str("workspace database is busy; retry the operation"),
             Self::Conflict(reason) => write!(output, "{reason}"),
             Self::Provisioning(error) => write!(
@@ -92,6 +97,8 @@ pub struct Registration {
     pub parent_status: Option<String>,
     pub space_path: PathBuf,
     pub task_path: PathBuf,
+    pub space_brief_path: PathBuf,
+    pub task_brief_path: PathBuf,
     pub agent_path: PathBuf,
     pub assignment_path: PathBuf,
     pub todo_path: PathBuf,

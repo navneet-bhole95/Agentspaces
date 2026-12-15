@@ -1,5 +1,6 @@
 pub(crate) mod agents;
 pub(crate) mod approvals;
+pub(crate) mod browser;
 mod migrations;
 pub(crate) mod overview;
 

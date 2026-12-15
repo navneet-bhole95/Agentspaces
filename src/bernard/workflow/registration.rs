@@ -26,6 +26,53 @@ struct Scaffold<'a> {
 }
 
 impl Bernard {
+    pub fn matches_registration(&self, id: &str, key: &str) -> Result<bool> {
+        let run = agents::run_for_key(&store::connect(self.root())?, &key_hash(key)?)?;
+        let Some(run) = run.filter(|r| r.ready && r.agent_id == id) else {
+            return Ok(false);
+        };
+        Ok(self.inspect_agent(id)?.is_some_and(|a| a.run_id == run.id))
+    }
+
+    /// Derive the visible checkout from the current Run, never from a caller-provided path.
+    pub(crate) fn graph_agent(&self, run_id: &str, key: &str) -> Result<crate::AgentRow> {
+        let conn = store::connect(self.root())?;
+        let run = agents::run_for_key(&conn, &key_hash(key)?)?
+            .filter(|run| run.ready && run.id == run_id)
+            .context("Run credential does not authorize graph lookup")?;
+        let agent = self
+            .inspect_agent(&run.agent_id)?
+            .filter(|a| a.run_id == run_id)
+            .context("Graph lookup requires the current Run")?;
+        Ok(agent)
+    }
+
+    pub fn graph_for_run(
+        &self,
+        run: &str,
+        key: &str,
+        repo: &str,
+        q: &crate::index::Query,
+    ) -> Result<crate::index::Report> {
+        let agent = self.graph_agent(run, key)?;
+        ensure!(q.limit <= 60, "MCP limit is 60");
+        self.query_graph(&agent.space_slug, &agent.task_slug, repo, q)
+    }
+    pub fn flow_for_run(
+        &self,
+        run: &str,
+        key: &str,
+        repo: &str,
+        flow: &crate::index::Flow,
+    ) -> Result<crate::index::Report> {
+        let agent = self.graph_agent(run, key)?;
+        ensure!(
+            agent.status != "completed",
+            "Cannot revise flows on a completed Run"
+        );
+        self.record_flow(&agent, repo, flow)
+    }
+
     /// An owner launch may authorize one new Run. Never expose this operation over MCP.
     pub fn issue_takeover(&self, id: &str, client: &str) -> Result<String> {
         ensure!(
@@ -71,8 +118,17 @@ impl Bernard {
 
     pub fn register_with_grant(
         &self,
+        input: RegisterAgent,
+        grant: Option<&str>,
+    ) -> Result<Registration> {
+        self.register_client(input, grant, true)
+    }
+
+    pub fn register_client(
+        &self,
         mut input: RegisterAgent,
         grant: Option<&str>,
+        start_new: bool,
     ) -> Result<Registration> {
         validate_text(&input.activity, 512, "Registration activity")?;
         let role = input.role.as_deref();
@@ -171,6 +227,25 @@ impl Bernard {
                 }
                 agent
             } else {
+                if input.parent_agent_id.is_none() && !start_new {
+                    let mut stmt=transaction.prepare("SELECT substr(a.id,1,8),coalesce(r.provider,'unknown'),coalesce(r.status,'pending')
+                        FROM agents a LEFT JOIN runs r ON r.id=a.current_run_id
+                        WHERE a.task_id=?1 AND a.parent_agent_id IS NULL AND a.archived_at IS NULL
+                        ORDER BY r.last_activity_at DESC,a.id LIMIT 8")?;
+                    let options = stmt
+                        .query_map([&task.id], |r| {
+                            Ok(format!(
+                                "{} {} {}",
+                                r.get::<_, String>(0)?,
+                                r.get::<_, String>(1)?,
+                                r.get::<_, String>(2)?
+                            ))
+                        })?
+                        .collect::<rusqlite::Result<Vec<_>>>()?;
+                    if !options.is_empty() {
+                        return Err(BernardError::ResumeChoice(options.join(", ")).into());
+                    }
+                }
                 let role = role.unwrap_or(if task.kind == "discovery" {
                     "planner"
                 } else {
@@ -247,6 +322,11 @@ impl Bernard {
         ] {
             files::directory(self.root(), directory, false)?;
         }
+        let space_brief_path = space_path.join("SPACE.md");
+        let task_brief_path = task_path.join("TASK.md");
+        for path in [&space_brief_path, &task_brief_path] {
+            files::ordinary_file(self.root(), path, false)?;
+        }
         let pact_path = instructions.join("PACT.md");
         let role_file = match agent.role.as_str() {
             "planner" => "PLANNER.md",
@@ -318,6 +398,8 @@ impl Bernard {
             parent_status,
             space_path,
             task_path,
+            space_brief_path,
+            task_brief_path,
             agent_path,
             assignment_path,
             todo_path,

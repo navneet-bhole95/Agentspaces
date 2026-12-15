@@ -30,13 +30,17 @@ Describe the objective, what must stay unchanged and how you will verify it. Age
 
 SSH links such as `git@github.com:your-org/app.git` also work. For private repositories configure Git credentials or an SSH key first. Keep tokens out of URLs. If you prefer an existing local checkout use `agentspaces task attach helpdesk filter-tickets app --from C:\src\app` to copy committed HEAD.
 
-Substitute `claude` or `opencode` for another client. `--connect` supplies process-local MCP configuration and Claude hooks. OpenCode uses a private server. If you already have persistent settings, omit the flag and verify the configured workspace. Client trust and tool approvals still apply. Start with this message.
+Substitute `claude` or `opencode` for another client. Managed launches connect to Bernard automatically. The older `--connect` flag is optional. OpenCode uses a private server. Client trust and tool approvals still apply. Start with this message.
 
 > Register with AgentSpaces for Space helpdesk, Task filter-tickets. Use your actual provider and session ID if available. Never guess an ID. Read TASK.md, the returned workflow and approved repository Orders. Choose the flow, write Assignment, TODO and Memory, and show the checks you will use. Report blocked or completed explicitly. Ask before merging.
 
 ## Keep an eye on work
 
-In another PowerShell window run `agentspaces` for the dashboard. Use the first eight characters shown for the agent.
+In another PowerShell window run `agentspaces` for the dashboard. It opens the five most recently active Spaces. Small branches open automatically. Use ↑ and ↓ to move, then Enter to expand or fold a branch, inspect an agent or follow a page link. Press Esc to leave inspection.
+
+Press **S** for all Spaces, **T** for all Tasks, **G** for all registered agents (including archived identities in visible Tasks), or **R** to return to recent Spaces. Lists load 25 entries at a time. **A** opens approvals and **Q** quits.
+
+For CLI commands, use the first eight characters shown for the agent.
 
 ```powershell
 agentspaces overview

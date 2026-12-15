@@ -35,11 +35,34 @@ fn run_mcp_context(
     requests: &[Value],
     task: Option<&str>,
 ) -> Vec<Value> {
+    run_mcp_launch(workspace, requests, task, None)
+}
+
+fn run_mcp_launch(
+    workspace: &std::path::Path,
+    requests: &[Value],
+    task: Option<&str>,
+    launch: Option<&str>,
+) -> Vec<Value> {
     let mut server = Command::new(env!("CARGO_BIN_EXE_agentspaces"));
     server
         .env_remove("AGENTSPACES_WORKSPACE")
         .env_remove("AGENTSPACES_SPACE")
         .env_remove("AGENTSPACES_TASK");
+    server
+        .env_remove("AGENTSPACES_LAUNCH")
+        .env_remove("CODEX_THREAD_ID");
+    server
+        .env_remove("AGENTSPACES_CHECKIN")
+        .env_remove("AGENTSPACES_RESUME");
+    if let Some(nonce) = launch {
+        // Synthetic sessions must never invoke the developer's installed clients.
+        server.env("PATH", workspace);
+        if workspace.join(format!(".checkin-{nonce}")).exists() {
+            server.env("AGENTSPACES_CHECKIN", nonce);
+        }
+        server.env("AGENTSPACES_LAUNCH", nonce);
+    }
     if let Some(task) = task {
         server
             .env("AGENTSPACES_WORKSPACE", workspace)
@@ -144,6 +167,12 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
     requests.push(register(3, "work", "parent-key-0123456789", None));
     let output = run_mcp(dir.path(), &requests);
     assert_eq!(output.len(), 3); // initialized notification has no response
+    assert!(
+        output[0]["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("register_agent")
+    );
     let names: Vec<_> = output[1]["result"]["tools"]
         .as_array()
         .unwrap()
@@ -156,7 +185,9 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
             "register_agent",
             "report_activity",
             "request_approval",
-            "check_approval"
+            "check_approval",
+            "repository_graph",
+            "record_flow"
         ]
     );
     let tools = output[1]["result"]["tools"].as_array().unwrap();
@@ -179,7 +210,17 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
     )
     .unwrap_or_else(|_| output[2]["result"]["structuredContent"].clone());
     assert!(!parent["agent_id"].as_str().unwrap().is_empty());
+    let briefing = parent["briefing"].as_str().unwrap();
+    for term in ["ASSIGNMENT.md", "TODO.md", "MEMORY.md", "task_brief_path"] {
+        assert!(briefing.contains(term));
+    }
+    assert!(
+        std::path::Path::new(parent["task_brief_path"].as_str().unwrap())
+            .ends_with("spaces/alpha/tasks/work/TASK.md")
+    );
     for key in [
+        "space_brief_path",
+        "task_brief_path",
         "assignment_path",
         "todo_path",
         "memory_path",
@@ -378,7 +419,9 @@ fn approval_round_trip_requires_owner_decision_and_is_scoped_to_requester() {
 
     let other_key = "other-run-key-0123456789";
     let mut other_registration = initialized();
-    other_registration.push(register(3, "work", other_key, None));
+    let mut separate = register(3, "work", other_key, None);
+    separate["params"]["arguments"]["start_new"] = json!(true);
+    other_registration.push(separate);
     let other_run = run_mcp(dir.path(), &other_registration);
     let other = &other_run[1]["result"]["structuredContent"];
 
@@ -501,4 +544,222 @@ fn failed_registration_never_echoes_the_registration_key() {
         !failed[1].to_string().contains(key),
         "registration key must never be echoed: {result}"
     );
+}
+
+#[test]
+fn task_instructions_backfill_without_replacing_custom_files() {
+    let dir = setup();
+    let task = dir.path().join("spaces/alpha/tasks/work");
+    let agents = task.join("AGENTS.md");
+    let claude = task.join("CLAUDE.md");
+    let rules = std::fs::read_to_string(&agents).unwrap();
+    for term in [
+        "alpha / work",
+        "register_agent",
+        "resume_choice",
+        "TODO.md",
+        "MEMORY.md",
+        "ASSIGNMENT.md",
+    ] {
+        assert!(rules.contains(term));
+    }
+    assert_eq!(
+        std::fs::read_to_string(&claude).unwrap().trim(),
+        "@AGENTS.md"
+    );
+    std::fs::remove_file(&agents).unwrap();
+    std::fs::write(&claude, "owner rules").unwrap();
+    cli(dir.path(), &["init"]);
+    assert_eq!(std::fs::read_to_string(&agents).unwrap(), rules);
+    assert_eq!(std::fs::read_to_string(&claude).unwrap(), "owner rules");
+    std::fs::write(&agents, "custom").unwrap();
+    cli(dir.path(), &["init"]);
+    assert_eq!(std::fs::read_to_string(&agents).unwrap(), "custom");
+}
+
+#[test]
+fn fresh_session_needs_a_choice_before_creating_another_root() {
+    let dir = setup();
+    let mut requests = initialized();
+    let first = "first-client-key-0123456789";
+    let second = "other-client-key-0123456789";
+    requests.push(register(2, "work", first, None));
+    requests.push(register(3, "work", first, None));
+    requests.push(register(4, "work", second, None));
+    let result = run_mcp(dir.path(), &requests);
+    let id = result[1]["result"]["structuredContent"]["agent_id"]
+        .as_str()
+        .unwrap();
+    assert_eq!(result[2]["result"]["structuredContent"]["agent_id"], id);
+    let error = &result[3]["result"]["structuredContent"]["error"];
+    assert_eq!(error["code"], "resume_choice");
+    assert_eq!(error["retryable"], false);
+    assert!(error["message"].as_str().unwrap().contains(&id[..8]));
+    assert!(!error.to_string().contains(first));
+    let count = || {
+        std::fs::read_dir(dir.path().join("spaces/alpha/tasks/work/agents"))
+            .unwrap()
+            .count()
+    };
+    assert_eq!(count(), 1);
+    let mut more = initialized();
+    let mut separate = register(5, "work", second, None);
+    separate["params"]["arguments"]["start_new"] = json!(true);
+    more.push(separate);
+    let other = run_mcp(dir.path(), &more);
+    assert_ne!(
+        other[1]["result"]["structuredContent"]["agent_id"]
+            .as_str()
+            .unwrap(),
+        id
+    );
+    assert_eq!(count(), 2);
+}
+
+#[test]
+fn native_launch_supplies_identity_and_another_session_must_choose() {
+    let dir = setup();
+    let nonce = "87654321-1111-4222-8333-012345678901";
+    let launch = dir.path().join(format!(".launch-{nonce}"));
+    std::fs::write(&launch, "opencode ses_first\n").unwrap();
+    let mut q = initialized();
+    q.push(rpc(2, "tools/list", json!({})));
+    let mut bad = register(3, "work", "launched-client-0123456789", None);
+    bad["params"]["arguments"]["provider"] = json!("wrong");
+    q.push(bad);
+    q.push(register(4, "work", "launched-client-0123456789", None));
+    let out = run_mcp_launch(dir.path(), &q, Some("work"), Some(nonce));
+    let props = &out[1]["result"]["tools"][0]["inputSchema"]["properties"];
+    assert!(props.get("registration_key").is_some());
+    for key in ["provider", "native_session_ref"] {
+        assert!(props.get(key).is_none());
+    }
+    assert!(
+        out[2]["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Omit provider")
+    );
+    assert!(out[3]["result"]["structuredContent"]["agent_id"].is_string());
+    std::fs::write(&launch, "opencode ses_next\n").unwrap();
+    let mut next = initialized();
+    next.push(register(5, "work", "new-client-0123456789", None));
+    let out = run_mcp_launch(dir.path(), &next, Some("work"), Some(nonce));
+    let e = &out[1]["result"]["structuredContent"]["error"];
+    assert_eq!(e["code"], "resume_choice");
+    assert!(e["message"].as_str().unwrap().contains("opencode"));
+    assert_eq!(
+        std::fs::read_dir(dir.path().join("spaces/alpha/tasks/work/agents"))
+            .unwrap()
+            .count(),
+        1
+    );
+    let plain = run_mcp(dir.path(), &q[..3]);
+    assert!(
+        plain[1]["result"]["tools"][0]["inputSchema"]["properties"]
+            .get("provider")
+            .is_some()
+    );
+}
+
+#[test]
+fn managed_connection_requires_own_registration() {
+    let d = setup();
+    let nonce = "87654321-1111-4222-8333-012345678911";
+    let file = d.path().join(format!(".checkin-{nonce}"));
+    std::fs::write(&file, "").unwrap();
+    let key = "managed-session-key-123456";
+    let mut q = initialized();
+    q.push(call(2, "repository_graph", json!({"run_id":"unknown"})));
+    q.push(register(3, "work", key, None));
+    q.push(register(4, "work", key, None));
+    let out = run_mcp_launch(d.path(), &q, Some("work"), Some(nonce));
+    assert!(
+        out[1]["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("register_agent")
+    );
+    let r = &out[2]["result"]["structuredContent"];
+    assert_eq!(out[3]["result"]["structuredContent"]["run_id"], r["run_id"]);
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        format!(
+            "{} {}",
+            r["agent_id"].as_str().unwrap(),
+            r["run_id"].as_str().unwrap()
+        )
+    );
+    let mut fresh = initialized();
+    fresh.push(call(2,"report_activity",json!({"run_id":r["run_id"],"registration_key":key,"status":"working","expected_version":0,"activity":"should not run"})));
+    let out = run_mcp_launch(d.path(), &fresh, Some("work"), Some(nonce));
+    assert!(
+        out[1]["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("register_agent")
+    );
+}
+#[test]
+fn dashboard_includes_empty_and_recent_and_excludes_archives() {
+    let dir = setup();
+    let b = bernard::Bernard::open(dir.path()).unwrap();
+    for s in ["c", "d", "e", "f", "g"] {
+        b.create_space(s, s).unwrap();
+    }
+    b.create_task("alpha", "waiting", "Waiting", false).unwrap();
+    let mut q = initialized();
+    q.push(register(2, "work", "dashboard-client-key-123", None));
+    let result = run_mcp(dir.path(), &q);
+    let id = result[1]["result"]["structuredContent"]["agent_id"]
+        .as_str()
+        .unwrap();
+    let db = rusqlite::Connection::open(dir.path().join("state.sqlite3")).unwrap();
+    db.execute("UPDATE runs SET last_activity_at=last_activity_at+100000,status='completed' WHERE agent_id=?1",[id]).unwrap();
+    b.browse(|browser| {
+        let view = browser.spaces(0, 5)?;
+        assert_eq!(view.rows.len(), 5);
+        assert!(view.more);
+        assert_eq!(view.rows[0].space, "alpha");
+        let tasks = browser.tasks(Some(&view.rows[0].id), 0, 25)?;
+        assert_eq!(
+            browser.agents(Some(&tasks.rows[0].id), 0, 25)?.rows[0].status,
+            "completed"
+        );
+        assert_eq!(tasks.rows[1].children, 0);
+        assert_eq!(
+            browser
+                .spaces(0, 10)?
+                .rows
+                .iter()
+                .find(|s| s.space == "g")
+                .unwrap()
+                .children,
+            0
+        );
+        Ok(())
+    })
+    .unwrap();
+    db.execute("UPDATE agents SET archived_at=created_at WHERE id=?1", [id])
+        .unwrap();
+    assert_eq!(b.historical_agent(id).unwrap().status, "archived");
+    assert!(b.inspect_agent(id).unwrap().is_none());
+    assert_eq!(
+        b.browse(|r| r.agents(None, 0, 25)).unwrap().rows[0].status,
+        "archived"
+    );
+    db.execute(
+        "UPDATE spaces SET archived_at=created_at WHERE slug='alpha'",
+        [],
+    )
+    .unwrap();
+    assert!(
+        !b.browse(|r| r.spaces(0, 10))
+            .unwrap()
+            .rows
+            .iter()
+            .any(|s| s.space == "alpha")
+    );
+    assert!(dir.path().join("spaces/g/AGENTS.md").is_file());
+    assert!(dir.path().join("spaces/g/CLAUDE.md").is_file());
 }

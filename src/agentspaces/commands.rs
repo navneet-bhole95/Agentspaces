@@ -15,7 +15,7 @@ pub struct Cli {
     /// Local workspace directory.
     #[arg(long, global = true, value_name = "PATH")]
     workspace: Option<PathBuf>,
-    /// Supply session-only MCP configuration when launching a native client.
+    /// Compatibility flag. Managed clients now always connect to Bernard.
     #[arg(long, global = true)]
     connect: bool,
     #[command(subcommand)]
@@ -121,6 +121,32 @@ enum TaskCommand {
         /// Create a repo-free planning Task.
         #[arg(long)]
         discovery: bool,
+    },
+    /// Inspect the current checkout's automatically maintained structural index.
+    Graph {
+        space: String,
+        task: String,
+        repository: String,
+        #[arg(long, default_value = "")]
+        search: String,
+        #[arg(long, default_value_t = 80)]
+        limit: usize,
+        #[arg(long, value_enum, default_value = "raw")]
+        mode: bernard::index::Mode,
+        #[arg(long, default_value_t = 1)]
+        depth: usize,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
+    /// Share a reviewed product flow with matching checkouts of this repository.
+    ShareFlow {
+        space: String,
+        task: String,
+        repository: String,
+        id: String,
+        revision: i64,
+        #[arg(long, default_value_t = 0)]
+        expected_shared: i64,
     },
     /// Calculate a handoff from a JSON file with previous and current Task graphs.
     GraphHandoff { graph: PathBuf },
@@ -333,6 +359,48 @@ impl Cli {
                     },
             }) => print_json(&tracker.detach_repository(&space, &task, &name, delete, force)?),
             Some(Command::Task {
+                command:
+                    TaskCommand::Graph {
+                        space,
+                        task,
+                        repository,
+                        search,
+                        limit,
+                        mode,
+                        depth,
+                        offset,
+                    },
+            }) => print_json(&tracker.query_graph(
+                &space,
+                &task,
+                &repository,
+                &bernard::index::Query {
+                    search,
+                    limit,
+                    mode,
+                    depth,
+                    offset,
+                },
+            )?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::ShareFlow {
+                        space,
+                        task,
+                        repository,
+                        id,
+                        revision,
+                        expected_shared,
+                    },
+            }) => print_json(&tracker.share_flow(
+                &space,
+                &task,
+                &repository,
+                &id,
+                revision,
+                expected_shared,
+            )?),
+            Some(Command::Task {
                 command: TaskCommand::Repos { space, task },
             }) => print_json(&tracker.task_repositories(&space, &task)?),
             Some(Command::Task {
@@ -352,15 +420,7 @@ impl Cli {
                     let mut command =
                         std::process::Command::new(bernard::clients::executable(&client));
                     command.current_dir(&path);
-                    if self.connect {
-                        crate::connection::configure(
-                            &mut command,
-                            &client,
-                            &tracker,
-                            &space,
-                            &task,
-                        )?;
-                    }
+                    crate::connection::configure(&mut command, &client, &tracker, &space, &task)?;
                     command.args(args);
                     launch(&tracker, &mut command, &space, &task, None)?;
                 } else {
@@ -530,15 +590,13 @@ impl Cli {
                             .join(&row.task_slug)
                     });
                 let mut command = std::process::Command::new(bernard::clients::executable(&client));
-                if self.connect {
-                    crate::connection::configure(
-                        &mut command,
-                        &client,
-                        &tracker,
-                        &row.space_slug,
-                        &row.task_slug,
-                    )?;
-                }
+                crate::connection::configure(
+                    &mut command,
+                    &client,
+                    &tracker,
+                    &row.space_slug,
+                    &row.task_slug,
+                )?;
                 let grant = tracker.issue_takeover(&row.agent_id, &client)?;
                 command
                     .current_dir(path)
@@ -603,15 +661,13 @@ impl Cli {
                         .env("AGENTSPACES_SPACE", &row.space_slug)
                         .env("AGENTSPACES_TASK", &row.task_slug);
                 }
-                if self.connect {
-                    crate::connection::configure(
-                        &mut command,
-                        client,
-                        &tracker,
-                        &row.space_slug,
-                        &row.task_slug,
-                    )?;
-                }
+                crate::connection::configure(
+                    &mut command,
+                    client,
+                    &tracker,
+                    &row.space_slug,
+                    &row.task_slug,
+                )?;
                 command.args([flag, &session]);
                 launch(
                     &tracker,
@@ -687,59 +743,32 @@ fn launch(
     task: &str,
     resume: Option<&str>,
 ) -> Result<()> {
-    let before: std::collections::HashSet<_> =
-        tracker.overview()?.into_iter().map(|r| r.run_id).collect();
+    let receipt = crate::connection::Checkin::begin(command, tracker, resume)?;
     command
         .env("AGENTSPACES_WORKSPACE", tracker.root())
         .env("AGENTSPACES_SPACE", space)
         .env("AGENTSPACES_TASK", task)
         .env_remove("CODEX_THREAD_ID")
         .env_remove("AGENTSPACES_LAUNCH");
-    let client = command
-        .get_program()
-        .to_string_lossy()
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("")
-        .trim_end_matches(".exe")
-        .to_owned();
     let status =
         crate::connection::run(command, tracker).context("Could not launch the native client")?;
-    let mut seen = false;
-    for row in tracker.overview()? {
-        if row.space_slug != space
-            || row.task_slug != task
-            || row
-                .provider
-                .as_deref()
-                .is_some_and(|p| p != client && !(client == "claude" && p == "claude-code"))
-            || (before.contains(&row.run_id) && resume != Some(&row.agent_id))
-        {
-            continue;
-        }
-        seen = true;
-        let short = &row.agent_id[..8];
-        match tracker.capture_sync(&row.agent_id, None) {
-            Ok(c) => eprintln!(
-                "Agent {short} · {} · capture {} ({} messages)",
-                row.status, c.status, c.messages
-            ),
-            Err(e) => {
-                eprintln!("Agent {short} capture incomplete: {e}. Check capture status {short}")
-            }
-        }
-        if row.status != "completed" {
-            eprintln!(
-                "No verified completion for {short}. Review the work before using agent finish {short} --summary <text>"
-            );
+    anyhow::ensure!(status.success(), "Client exited with {status}");
+    let row = receipt.verify(tracker, space, task, resume)?;
+    let short = &row.agent_id[..8];
+    match tracker.capture_sync(&row.agent_id, None) {
+        Ok(c) => eprintln!(
+            "Agent {short} · {} · capture {} ({} messages)",
+            row.status, c.status, c.messages
+        ),
+        Err(e) => {
+            eprintln!("Agent {short} capture incomplete: {e}. Check capture status {short}")
         }
     }
-    if !seen {
+    if row.status != "completed" {
         eprintln!(
-            "No new registration observed. Verify MCP and the selected Task before relying on capture."
+            "No verified completion for {short}. Review the work before using agent finish {short} --summary <text>"
         );
     }
-    anyhow::ensure!(status.success(), "Client exited with {status}");
     Ok(())
 }
 

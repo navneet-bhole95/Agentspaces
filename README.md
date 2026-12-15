@@ -103,9 +103,23 @@ To verify setup, open a fresh session inside the Space and leave the Task unspec
 
 The [Engineering PACT](instructions/ENGINEERING.md) covers design handoffs, code reuse and verification. A current build installs it during workspace initialization. For an existing workspace, run `agentspaces init` to add the new file, then merge the link and role changes from the current instruction templates into your local copies. Initialization preserves existing instruction edits. [Instruction templates](instructions/)
 
+## Workspace instructions
+
+Run `agentspaces init` once on an existing workspace with this build to add missing
+`AGENTS.md` and `CLAUDE.md` entry files. Existing files are preserved. If yours are
+custom, merge the [startup checklist](templates/workspace-agents.md) yourself.
+Claude Code imports the workspace AGENTS.md from the default CLAUDE.md.
+A nested Git root can hide the workspace rules from a client. Use
+`agentspaces --connect task open <space> <task> --client codex` (or your configured
+AgentSpaces MCP) for server guidance and Task-specific paths on registration.
+The checklist prompts the agent to maintain its documents. It does not block
+completion or verify their contents.
+
 ## Status
 
 Conversation capture supports Codex history, OpenCode exports and Claude hook transcripts. Rex integration is optional. See [capture commands and verification](docs/CAPTURE.md).
+
+For automatic checkout indexing, see [Repository graph and benchmark](docs/REPOSITORY_GRAPH.md). Search with `agentspaces task graph <space> <task> <repo> --search <symbol>`.
 
 Run `agentspaces task graph-handoff path/to/product-graph.json` to inspect how a
 Task graph change affects its handoff. The file contains `previous` and `current`

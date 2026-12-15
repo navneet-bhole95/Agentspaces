@@ -83,6 +83,10 @@ impl Bernard {
             input.expected_version >= 0,
             "expected activity version must be nonnegative"
         );
+        if input.status == "completed" {
+            let agent = self.graph_agent(&input.run_id, &input.registration_key)?;
+            self.check_flow_reviews(&agent)?;
+        }
         let hash = key_hash(&input.registration_key)?;
         let mut connection = store::connect(self.root())?;
         let transaction = store::write(&mut connection)?;

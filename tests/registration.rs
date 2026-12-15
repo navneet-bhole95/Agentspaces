@@ -215,6 +215,37 @@ fn explicit_init_and_repeat_registration_preserve_agent_files() -> Result<()> {
 }
 
 #[test]
+fn workspace_entry_rules_survive_repeat_init_and_missing_files_are_restored() -> Result<()> {
+    let (dir, _) = fixture()?;
+    let root = dir.path();
+    let agents = root.join("AGENTS.md");
+    let claude = root.join("CLAUDE.md");
+    let guide = fs::read_to_string(&agents)?;
+    for term in [
+        "AGENTSPACES_TASK",
+        "TASK.md",
+        "register_agent",
+        "ASSIGNMENT.md",
+        "TODO.md",
+        "MEMORY.md",
+    ] {
+        assert!(guide.contains(term), "missing {term}");
+    }
+    assert_eq!(fs::read_to_string(&claude)?.trim(), "@AGENTS.md");
+    fs::write(&agents, b"custom agent instructions")?;
+    fs::remove_file(&claude)?;
+    Bernard::init(root)?;
+    assert_eq!(fs::read(&agents)?, b"custom agent instructions");
+    assert_eq!(fs::read_to_string(&claude)?.trim(), "@AGENTS.md");
+    fs::write(&claude, b"custom Claude instructions")?;
+    fs::remove_file(&agents)?;
+    Bernard::init(root)?;
+    assert_eq!(fs::read_to_string(agents)?, guide);
+    assert_eq!(fs::read(claude)?, b"custom Claude instructions");
+    Ok(())
+}
+
+#[test]
 fn init_installs_runtime_instruction_files() -> Result<()> {
     let directory = tempfile::tempdir()?;
     let _tracker = Bernard::init(directory.path())?;
@@ -378,6 +409,11 @@ fn explicit_resume_requires_prior_authority_and_old_retries_keep_their_run() -> 
     resume.previous_run_key = Some(previous_key.clone());
     let resumed = tracker.register_agent(resume.clone())?;
     assert_eq!(resumed.agent_id, original.agent_id);
+    assert_eq!(resumed.task_brief_path, original.task_path.join("TASK.md"));
+    assert_eq!(
+        resumed.space_brief_path,
+        original.space_path.join("SPACE.md")
+    );
     assert_ne!(resumed.run_id, original.run_id);
     assert_eq!(fs::read_to_string(resumed.memory_path)?, "Keep across Runs");
     resume.previous_run_key = None;
