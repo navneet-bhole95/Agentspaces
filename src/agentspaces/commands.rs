@@ -122,6 +122,39 @@ enum TaskCommand {
         #[arg(long)]
         discovery: bool,
     },
+    /// Inventory committed files and list gaps in Order evidence.
+    OrderScan {
+        space: String,
+        task: String,
+        repository: String,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
+    /// Return numbered committed source lines and record which range was served.
+    OrderRead {
+        space: String,
+        task: String,
+        repository: String,
+        citation: String,
+        #[arg(long)]
+        agent: Option<String>,
+    },
+    /// Verify coverage and check every layered Order rule against recorded source.
+    OrderCheck {
+        space: String,
+        task: String,
+        repository: String,
+    },
+    /// Resolve all three Order layers for an existing or planned repository-relative file.
+    OrderFor {
+        space: String,
+        task: String,
+        repository: String,
+        file: String,
+        /// Allow the author to preview unapproved rules.
+        #[arg(long)]
+        draft: bool,
+    },
     /// Inspect the current checkout's automatically maintained structural index.
     Graph {
         space: String,
@@ -166,6 +199,8 @@ enum AgentCommand {
         #[arg(last = true)]
         args: Vec<String>,
     },
+    /// Validate the three agent files without changing Run state.
+    Check { id: String },
     /// Record owner-verified completion when the client could not report its final state.
     Finish {
         id: String,
@@ -401,6 +436,49 @@ impl Cli {
                 expected_shared,
             )?),
             Some(Command::Task {
+                command:
+                    TaskCommand::OrderScan {
+                        space,
+                        task,
+                        repository,
+                        offset,
+                    },
+            }) => print_json(&tracker.order_scan(&space, &task, &repository, offset)?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderRead {
+                        space,
+                        task,
+                        repository,
+                        citation,
+                        agent,
+                    },
+            }) => print_json(&tracker.order_read(
+                &space,
+                &task,
+                &repository,
+                &citation,
+                agent.as_deref(),
+            )?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderCheck {
+                        space,
+                        task,
+                        repository,
+                    },
+            }) => print_json(&tracker.order_check(&space, &task, &repository)?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderFor {
+                        space,
+                        task,
+                        repository,
+                        file,
+                        draft,
+                    },
+            }) => print_json(&tracker.order_for(&space, &task, &repository, &file, draft)?),
+            Some(Command::Task {
                 command: TaskCommand::Repos { space, task },
             }) => print_json(&tracker.task_repositories(&space, &task)?),
             Some(Command::Task {
@@ -565,6 +643,13 @@ impl Cli {
             }) => {
                 tracker.link_session(&id, &session)?;
                 print_json(&tracker.capture_sync(&id, None)?)
+            }
+            Some(Command::Agent {
+                command: AgentCommand::Check { id },
+            }) => {
+                tracker.check_documents(&id)?;
+                println!("Agent documents ready for completion");
+                Ok(())
             }
             Some(Command::Agent {
                 command: AgentCommand::Finish { id, summary },

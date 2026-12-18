@@ -12,7 +12,7 @@ struct Analyzer {
     parser: Parser,
     queries: Vec<(&'static str, Query)>,
 }
-pub(super) struct Registry {
+pub(crate) struct Registry {
     rules: Vec<Rule>,
     analyzers: BTreeMap<&'static str, Analyzer>,
 }
@@ -47,7 +47,11 @@ impl Registry {
             .find(|r| r.grammar.is_some() && r.targets.contains(&ext))
             .map(|r| r.name)
     }
-    pub fn parse(&mut self, lang: &'static str, bytes: &[u8]) -> Result<(BTreeSet<Fact>, bool)> {
+    pub(super) fn parse(
+        &mut self,
+        lang: &'static str,
+        bytes: &[u8],
+    ) -> Result<(BTreeSet<Fact>, bool)> {
         if !self.analyzers.contains_key(lang) {
             let grammar = self
                 .rules

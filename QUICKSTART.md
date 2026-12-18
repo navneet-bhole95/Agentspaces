@@ -32,7 +32,7 @@ SSH links such as `git@github.com:your-org/app.git` also work. For private repos
 
 Substitute `claude` or `opencode` for another client. Managed launches connect to Bernard automatically. The older `--connect` flag is optional. OpenCode uses a private server. Client trust and tool approvals still apply. Start with this message.
 
-> Register with AgentSpaces for Space helpdesk, Task filter-tickets. Use your actual provider and session ID if available. Never guess an ID. Read TASK.md, the returned workflow and approved repository Orders. Choose the flow, write Assignment, TODO and Memory, and show the checks you will use. Report blocked or completed explicitly. Ask before merging.
+> Register with AgentSpaces for Space helpdesk, Task filter-tickets. Use your actual provider and session ID if available. Never guess an ID. Read the complete current workspace PACT.md first, then the role, workflow, documentation rules, Space and Task briefs, relevant approved Orders and existing notes. Apply the flow, boundary and acceptance check in ASSIGNMENT.md before editing. Choose the flow, write Assignment, TODO and Memory, and show the checks you will use. Report blocked or completed explicitly. Ask before merging.
 
 ## Keep an eye on work
 
@@ -50,7 +50,7 @@ agentspaces agent transcript $id
 agentspaces agent inspect $id
 ```
 
-MCP polls every 15 seconds. Verify the last turn before closing. The agent folder contains ASSIGNMENT.md, TODO.md, MEMORY.md and transcript.jsonl. The transcript command reads the current Run. The file retains prior Runs. A working state inferred from transcript text is an observation. If the client could not report completion, independently check its work before using `agent finish <id> --summary "tests verified"`.
+MCP polls every 15 seconds. Verify the last turn before closing. The agent folder contains ASSIGNMENT.md, TODO.md, MEMORY.md and transcript.jsonl. The transcript command reads the current Run. The file retains prior Runs. A working state inferred from transcript text is an observation. Before completion run `agentspaces agent check <id>`. Resolve the reported fields and unfinished steps using the [agent file format](instructions/DOCS.md). If the client could not report completion, independently check its work before using `agent finish <id> --summary "tests verified"`.
 
 Claude gets its ID from hooks. Codex and OpenCode JSON launches supply IDs automatically. Interactive clients may require `agent link <id> <native-id>` once if registration omitted it. Copy the actual ID from your client. Linking checks accessible history and refuses replacement. Use `capture sync <id>` to retry. A separate `capture watch` is optional for sessions outside the launcher.
 
@@ -67,9 +67,20 @@ Native resume reopens the recorded session. Do not register another identity. A 
 
 ## Reuse conventions
 
-Run `task repos helpdesk filter-tickets`. Copy templates/order.md to the returned order_path when missing. Draft language rules for expressions and functions, framework patterns for files and folders, and repository rules for dependencies, data flow and checks. Use actual examples. Have the owner review the guidance, set status to approved and increment the positive integer revision on amendments. Keep type set to order. Registration delivers only approved paths and revisions. Approval is a local document convention.
+[See the three layers in a worked AgentSpaces example.](docs/ORDER.example.md)
 
-Orders live under orders/<key>/ORDER.md. New local attachments use the normalized source origin where available. Local-only sources and older attachments may use a path-derived key. Check task repos when moving clones. To share across machines, review and copy the approved Markdown into the other workspace’s reported destination. There is no automatic network sync. Keep cross-repository decisions in Space documents.
+The first planner follows the [Order review procedure](instructions/ORDER-LIFECYCLE.md). For example, if the attached checkout is called web and its committed package.json has at least five lines, use these commands from the same workspace.
+
+```powershell
+agentspaces task order-scan helpdesk filter-tickets web
+agentspaces task order-read helpdesk filter-tickets web package.json:1-5 --agent $id
+# Review each remaining group and draft the three layers at the reported order_path.
+agentspaces task order-check helpdesk filter-tickets web
+# Preview the matching layers for a planned file before owner approval.
+agentspaces task order-for helpdesk filter-tickets web src/routes.ts --draft
+```
+
+The owner reviews the rule, counterexample and check before approval. Repositories share Order evidence under `orders/<key>/` using the normalized upstream identity when available. Local-only checkouts can use a path-derived identity. Registration withholds unapproved, legacy and stale repository Orders. The owner can still inspect their original files via `task repos`. Rebuild evidence on another machine before relying on copied rules.
 
 ## Verify and finish
 

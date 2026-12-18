@@ -1,8 +1,5 @@
 # AgentSpaces Task · {space} / {task}
 
-This file applies to this Task and its checkouts. Confirm the actual directory and launcher agree with Space `{space}`, Task `{task}`. Stop on a mismatch.
+These instructions cover this Task and every checkout inside it. Confirm the selected Space is `{space}` and Task is `{task}`. Resolve a conflicting launcher or checkout before proceeding. The governing document is [the workspace PACT](../../../../instructions/PACT.md).
 
-1. Every agent, including children, must register before inspecting source, running commands, editing or delegating. After resume or compaction register again with the same key. Stop on failure. To register, use the connected AgentSpaces MCP `register_agent` for this Task. Reuse your existing registration key on retry, compaction or reconnect. Never put credentials in files, chat or notes. If the server is unavailable, ask the user to reconnect with `agentspaces --connect task open {space} {task} --client <client>`.
-2. If Bernard returns `resume_choice`, stop and ask the user which listed agent to resume or whether to start a separate agent. Never pick the newest automatically. Use `start_new: true` only after an explicit choice to start separate work. Use `agentspaces agent resume <id>` for the original session. A replacement client needs an owner-authorized takeover. A child uses the provided parent_agent_id.
-3. On registration or resume read `TASK.md` here, the Space brief and the returned rules, role, approved Order and your own existing notes. Inspect planning_context and use repository_graph for relevant definitions and impact before editing. Verify evidence in the checkout. Record product flows and review stale ones when applicable.
-4. Use the returned paths. Maintain ASSIGNMENT.md when scope changes, TODO.md as each step changes, and MEMORY.md with decisions, evidence and next steps. Check them before pausing, handing off or completing. Report meaningful status changes through Bernard.
+If disconnected, stop and reconnect using `agentspaces --connect task open {space} {task} --client <client>`.

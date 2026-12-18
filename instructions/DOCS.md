@@ -18,34 +18,23 @@ Do not create a second copy of a document that already has an owner. Space docs 
 
 ## The three agent files
 
-Keep each to one page. Revise on a material redirect; do not append a diary.
+Bernard creates these files on first registration. Reconnects preserve edits. Each field below occupies one line. Replace the prompts. Link to shared decisions and evidence. Keep one current slice, with no diary or duplicated metadata.
 
-### `ASSIGNMENT.md`
+| File | Required form | When to revise | Line cap including headings |
+| --- | --- | --- | --- |
+| ASSIGNMENT.md | One each of `Outcome:`, `Scope:` (include boundaries), `Check:` (observable acceptance) | Start and scope changes | 40 |
+| TODO.md | One step per line. Use `- [ ]` pending, `- [>]` active, `- [!]` blocked or `- [x]` done. At most one active. | Each change of state | 28 |
+| MEMORY.md | One `Evidence:` with check and observed result, one `Next:` with the next action or none. Add risks or revision links when useful. | Verification, pause and handoff | 20 |
 
-- Outcome and deliverable.
-- In scope and out of scope.
-- Acceptance checks, with criterion keys.
-- Governing decisions and revisions.
-- Assumptions and open questions.
-- The read-back: three constraints most likely to change the implementation, one prohibition, the evidence you will produce.
+Registration returns `document_issues` for unfinished work. Run `agentspaces agent check <id>` for a read-only check. Both completion paths require filled fields and at least one step, all done. Keep blocked work open. Each file must be UTF-8 and at most 64 KiB. For older notes, preserve relevant decisions and links while converting to the lines above. The check cannot establish that evidence is true.
 
-### `TODO.md`
+## Product and engineering ownership
 
-- The current slice, in order.
-- Dependencies and what must not be touched.
-- State: pending, in progress, done, blocked.
-- The verification for each step.
-- The next action and the blocker, if any.
+The Space records accepted behavior and shared constraints. Each Task describes only its proposed change. Keep small changes in TASK.md. For larger changes link one owning document per subject under the Task. On acceptance, reconcile durable changes into the Space and link the Task as evidence.
 
-### `MEMORY.md`
-
-- Last verified revision.
-- What changed since the last Run.
-- The next action and the handoff point.
-- Evidence references.
-- Open risks and unresolved decisions.
-
-Check `MEMORY.md` before pausing, delegating, or finishing. Leave it empty if there is nothing a new Run needs.
+- Product: entities, allowed transitions, concrete input → output scenarios including failure, explicit exclusions.
+- Engineering: link real types and schemas, trace the execution path, list invariants and checks, name affected boundaries.
+- Link the implementation or test instead of copying it. Mark unresolved choices as questions. Brief rationale is useful when alternatives would change a decision.
 
 ## Task and Space artifacts
 

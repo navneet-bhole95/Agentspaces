@@ -62,11 +62,17 @@ fn documents_an_unknown_kind_fails() {
 #[test]
 fn documents_a_missing_front_matter_key_is_named() {
     // A Windows checkout may use CRLF. Remove the field independently of its terminator.
-    let text = template("todo.md").replace("status: draft", "");
+    let text = template("task.md").replace("status: draft", "");
     assert!(!text.lines().any(|line| line.starts_with("status:")));
-    let violations = validate("todo", &text);
+    let violations = validate("task", &text);
     assert!(
         violations.contains(&"missing front-matter key: status".to_owned()),
         "{violations:?}"
     );
+}
+
+#[test]
+fn legacy_agent_front_matter_still_validates_as_legacy() {
+    let errors = validate("todo", "---\ntype: todo\n---\n## Next action\n");
+    assert!(errors.contains(&"missing front-matter key: status".to_owned()));
 }

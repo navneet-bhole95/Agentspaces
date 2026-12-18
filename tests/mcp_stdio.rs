@@ -246,6 +246,10 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
             .unwrap_or(""),
     )
     .unwrap_or_else(|_| child_output[1]["result"]["structuredContent"].clone());
+    assert_eq!(
+        child["pact_text"],
+        std::fs::read_to_string(dir.path().join("instructions/PACT.md")).unwrap()
+    );
     assert_ne!(child["agent_id"], parent["agent_id"]);
     assert_ne!(child["run_id"], parent["run_id"]);
     assert_eq!(child["role"], "reviewer");
@@ -563,10 +567,40 @@ fn task_instructions_backfill_without_replacing_custom_files() {
     ] {
         assert!(rules.contains(term));
     }
-    assert_eq!(
-        std::fs::read_to_string(&claude).unwrap().trim(),
-        "@AGENTS.md"
-    );
+    for folder in [dir.path(), &dir.path().join("spaces/alpha"), &task] {
+        let guidance = std::fs::read_to_string(folder.join("AGENTS.md")).unwrap();
+        let link = guidance
+            .split("](")
+            .nth(1)
+            .unwrap()
+            .split(')')
+            .next()
+            .unwrap();
+        assert_eq!(
+            folder.join(link).canonicalize().unwrap(),
+            dir.path()
+                .join("instructions/PACT.md")
+                .canonicalize()
+                .unwrap()
+        );
+        for term in [
+            "pact_path",
+            "entire current workspace PACT.md",
+            "before proceeding",
+            "WORKFLOW.md",
+            "DOCS.md",
+            "ENGINEERING.md",
+            "QA.md",
+            "parent_agent_id",
+            "ASSIGNMENT.md",
+            "TODO.md",
+            "MEMORY.md",
+        ] {
+            assert!(guidance.contains(term), "missing {term}");
+        }
+        let import = std::fs::read_to_string(folder.join("CLAUDE.md")).unwrap();
+        assert!(import.starts_with("@AGENTS.md") && import.contains("PACT.md"));
+    }
     std::fs::remove_file(&agents).unwrap();
     std::fs::write(&claude, "owner rules").unwrap();
     cli(dir.path(), &["init"]);
@@ -762,4 +796,81 @@ fn dashboard_includes_empty_and_recent_and_excludes_archives() {
     );
     assert!(dir.path().join("spaces/g/AGENTS.md").is_file());
     assert!(dir.path().join("spaces/g/CLAUDE.md").is_file());
+}
+
+#[test]
+fn cli_and_mcp_enforce_the_same_handoff_without_consuming_a_version() {
+    let dir = setup();
+    let key = "handoff-key-01234567890";
+    let mut requests = initialized();
+    requests.push(register(3, "work", key, None));
+    let result = run_mcp(dir.path(), &requests);
+    let r = &result[1]["result"]["structuredContent"];
+    let id = &r["agent_id"].as_str().unwrap()[..8];
+    let check = || {
+        Command::new(env!("CARGO_BIN_EXE_agentspaces"))
+            .arg("--workspace")
+            .arg(dir.path())
+            .args(["agent", "check", id])
+            .output()
+            .unwrap()
+    };
+    assert!(!check().status.success());
+    requests.push(call(4,"report_activity",json!({"run_id":r["run_id"],"registration_key":key,"expected_version":0,"status":"completed","activity":"Verified label"})));
+    let denied = run_mcp(dir.path(), &requests);
+    assert_eq!(
+        denied[2]["result"]["structuredContent"]["error"]["code"],
+        "incomplete_documents"
+    );
+    for (field, text) in [
+        (
+            "assignment_path",
+            "Outcome: Fix label\nScope: menu\nCheck: open menu",
+        ),
+        ("todo_path", "- [x] open menu"),
+        ("memory_path", "Evidence: menu showed label\nNext: none"),
+    ] {
+        std::fs::write(r[field].as_str().unwrap(), text).unwrap();
+    }
+    assert!(check().status.success());
+    let accepted = run_mcp(dir.path(), &requests);
+    assert_eq!(
+        accepted[2]["result"]["structuredContent"]["activity_version"],
+        1
+    );
+}
+
+#[test]
+fn registration_delivers_current_workspace_policy_even_after_reconnect() {
+    let dir = setup();
+    let path = dir.path().join("instructions/PACT.md");
+    let mut requests = initialized();
+    requests.push(register(3, "work", "policy-retry-key-0123456789", None));
+    let mut id = None;
+    for text in [
+        "# Workspace policy\nFirst rule\nLast rule",
+        "# Updated policy\nChanged local rule",
+    ] {
+        std::fs::write(&path, text).unwrap();
+        let output = run_mcp(dir.path(), &requests);
+        let result = &output[1]["result"];
+        let r = &result["structuredContent"];
+        assert_eq!(r["pact_text"], text);
+        assert_eq!(
+            serde_json::from_str::<Value>(result["content"][0]["text"].as_str().unwrap()).unwrap()
+                ["pact_text"],
+            text
+        );
+        assert!(r["briefing"].as_str().unwrap().contains("pact_path"));
+        assert!(std::path::Path::new(r["engineering_path"].as_str().unwrap()).is_file());
+        assert_eq!(id.get_or_insert(r["agent_id"].clone()), &r["agent_id"]);
+    }
+    std::fs::write(&path, "z".repeat(16385)).unwrap();
+    let output = run_mcp(dir.path(), &requests);
+    let r = &output[1]["result"]["structuredContent"];
+    assert_eq!(r["agent_id"], id.unwrap());
+    assert!(r["pact_text"].is_null());
+    assert!(r["pact_path"].as_str().unwrap().ends_with("PACT.md"));
+    std::fs::write(&path, "  ").unwrap();
+    assert_eq!(run_mcp(dir.path(), &requests)[1]["result"]["isError"], true);
 }

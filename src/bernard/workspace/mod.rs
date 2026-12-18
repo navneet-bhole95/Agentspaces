@@ -12,18 +12,30 @@ pub(crate) fn canonicalize_for_init(root: &Path) -> Result<PathBuf> {
     Ok(root.canonicalize()?)
 }
 
+fn entry(root: &Path, path: &Path, context: &str) -> Result<()> {
+    let body = format!(
+        "{}\n\n{}",
+        context.trim_end(),
+        include_str!("../../../templates/agent-start.md")
+    );
+    files::write_new(root, &path.join("AGENTS.md"), body.as_bytes())?;
+    files::write_new(
+        root,
+        &path.join("CLAUDE.md"),
+        include_bytes!("../../../templates/claude-entry.md"),
+    )
+}
+
 pub(crate) fn task_entry(root: &Path, path: &Path, space: &str, task: &str) -> Result<()> {
     let body = include_str!("../../../templates/task-agents.md")
         .replace("{space}", space)
         .replace("{task}", task);
-    files::write_new(root, &path.join("AGENTS.md"), body.as_bytes())?;
-    files::write_new(root, &path.join("CLAUDE.md"), b"@AGENTS.md\n")
+    entry(root, path, &body)
 }
 
 pub(crate) fn space_entry(root: &Path, path: &Path, space: &str) -> Result<()> {
     let body = include_str!("../../../templates/space-agents.md").replace("{space}", space);
-    files::write_new(root, &path.join("AGENTS.md"), body.as_bytes())?;
-    files::write_new(root, &path.join("CLAUDE.md"), b"@AGENTS.md\n")
+    entry(root, path, &body)
 }
 
 fn backfill_tasks(root: &Path) -> Result<()> {
@@ -61,12 +73,11 @@ pub(crate) fn initialize(root: &Path) -> Result<()> {
     }
     backfill_tasks(root)?;
     // One copy per workspace. No generated files in attached repositories.
-    files::write_new(
+    entry(
         root,
-        &root.join("AGENTS.md"),
-        include_bytes!("../../../templates/workspace-agents.md"),
+        root,
+        include_str!("../../../templates/workspace-agents.md"),
     )?;
-    files::write_new(root, &root.join("CLAUDE.md"), b"@AGENTS.md\n")?;
     let instructions = root.join("instructions");
     for (name, contents) in [
         ("QA.md", include_str!("../../../instructions/QA.md")),
@@ -92,6 +103,10 @@ pub(crate) fn initialize(root: &Path) -> Result<()> {
             include_str!("../../../instructions/WORKFLOW.md"),
         ),
         ("DOCS.md", include_str!("../../../instructions/DOCS.md")),
+        (
+            "ORDER-LIFECYCLE.md",
+            include_str!("../../../instructions/ORDER-LIFECYCLE.md"),
+        ),
     ] {
         files::write_new(root, &instructions.join(name), contents.as_bytes())?;
     }

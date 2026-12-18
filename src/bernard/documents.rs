@@ -1,6 +1,6 @@
 //! Deterministic structure validation for AgentSpaces documents.
 //!
-//! Every document shares the same front matter and fixed headings. `validate`
+//! Compact agent notes use labeled lines. Shared documents use front matter and headings. `validate`
 //! reports structural violations only: it never calls a model and never
 //! interprets prose.
 
@@ -46,18 +46,7 @@ fn spec(kind: &str) -> Option<Spec> {
         &'static [(&'static str, usize)],
     ) = match kind {
         "order" => (
-            &[
-                "Stack and versions",
-                "Folder map",
-                "Naming",
-                "Patterns to prefer",
-                "Patterns to avoid",
-                "Verify commands",
-                "Domain index",
-                "Sharp edges",
-                "Open questions",
-                "Observations",
-            ],
+            &["Language", "Framework", "Repository", "Observations"],
             90,
             40,
             ORDER_CAPS,
@@ -181,6 +170,11 @@ fn spec(kind: &str) -> Option<Spec> {
 ///
 /// Returns one message per violation. An unknown kind is itself a violation.
 pub fn validate(kind: &str, text: &str) -> Vec<String> {
+    if matches!(kind, "assignment" | "todo" | "memory")
+        && !text.trim_start_matches('\u{feff}').starts_with("---")
+    {
+        return agent_issues(kind, text, false);
+    }
     let Some(spec) = spec(kind) else {
         return vec![format!("unknown document kind: {kind}")];
     };
@@ -282,4 +276,96 @@ pub fn validate(kind: &str, text: &str) -> Vec<String> {
     }
 
     violations
+}
+
+fn filled(value: &str) -> bool {
+    let value = value.trim();
+    !value.is_empty()
+        && !value.starts_with('<')
+        && !matches!(
+            value.to_ascii_lowercase().as_str(),
+            "tbd" | "todo" | "..." | "-" | "?" | "pending"
+        )
+}
+
+/// Drafts may contain prompts and open steps. A handoff must resolve both.
+pub(crate) fn agent_issues(kind: &str, text: &str, completing: bool) -> Vec<String> {
+    let text = text.trim_start_matches('\u{feff}');
+    let (fields, limit): (&[&str], usize) = match kind {
+        "assignment" => (&["Outcome:", "Scope:", "Check:"], 40),
+        "memory" => (&["Evidence:", "Next:"], 20),
+        "todo" => (&[], 28),
+        _ => return vec![format!("unknown agent document kind: {kind}")],
+    };
+    let mut errors = Vec::new();
+    if text.lines().count() > limit {
+        errors.push(format!(
+            "over budget: max {limit} body lines including headings"
+        ));
+    }
+    if kind == "todo" {
+        check_todo(text, completing, &mut errors);
+    }
+    for field in fields {
+        let mut values = text
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix(field));
+        let valid = values.next().is_some_and(|v| {
+            !v.trim().is_empty()
+                && (!completing
+                    || (filled(v)
+                        && (*field == "Next:"
+                            || !matches!(v.trim().to_ascii_lowercase().as_str(), "none" | "n/a"))))
+        });
+        if !valid || values.next().is_some() {
+            errors.push(format!("needs one filled {field} line"));
+        }
+    }
+    errors
+}
+
+fn check_todo(text: &str, completing: bool, errors: &mut Vec<String>) {
+    let mut total = 0;
+    let mut active = 0;
+    let mut open = 0;
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim().trim_start_matches('\u{feff}');
+        if line.is_empty() || line.starts_with("# ") || line.starts_with("## ") {
+            continue;
+        }
+        total += 1;
+        let Some(state) = ["[x]", "[X]", "[ ]", "[>]", "[!]"]
+            .iter()
+            .find_map(|state| {
+                let step = line
+                    .strip_prefix("- ")?
+                    .strip_prefix(state)?
+                    .strip_prefix(' ')?;
+                (!step.trim().is_empty() && (!completing || filled(step))).then_some(*state)
+            })
+        else {
+            errors.push(format!(
+                "line {} needs a step with - [ ], - [>], - [!] or - [x]",
+                index + 1
+            ));
+            return;
+        };
+        match state {
+            "[x]" | "[X]" => (),
+            "[>]" => {
+                active += 1;
+                open += 1;
+            }
+            _ => open += 1,
+        }
+    }
+    if total == 0 {
+        errors.push("needs at least one step".into());
+    }
+    if active > 1 {
+        errors.push("has multiple active steps".into());
+    }
+    if completing && open > 0 {
+        errors.push(format!("has {open} unfinished steps"));
+    }
 }

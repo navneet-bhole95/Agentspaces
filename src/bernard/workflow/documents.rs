@@ -1,0 +1,68 @@
+//! Completion checks examine structure only. Never echo note contents into RPC errors.
+use super::{projects::validate_slug, registration::agent_component};
+use crate::{AgentRow, Bernard, BernardError, store, workspace::files};
+use anyhow::{Context, Result};
+use std::{io::Read, path::Path};
+
+impl Bernard {
+    pub fn check_documents(&self, id: &str) -> Result<()> {
+        let conn = store::connect(self.root())?;
+        let row = store::overview::inspect_agent(&conn, id)?.context("Agent not found")?;
+        self.require_documents(&conn, &row)
+    }
+
+    pub(super) fn require_documents(
+        &self,
+        conn: &rusqlite::Connection,
+        row: &AgentRow,
+    ) -> Result<()> {
+        validate_slug(&row.space_slug)?;
+        validate_slug(&row.task_slug)?;
+        let agent = store::agents::agent(conn, &row.agent_id)?;
+        let mut dir = self
+            .root()
+            .join("spaces")
+            .join(&row.space_slug)
+            .join("tasks")
+            .join(&row.task_slug)
+            .join("agents");
+        for parent in store::agents::ancestor_ids(conn, &agent)? {
+            dir = dir.join(agent_component(&parent)?).join("subagents");
+        }
+        let problems = issues(self.root(), &dir.join(agent_component(&row.agent_id)?))?;
+        if !problems.is_empty() {
+            return Err(BernardError::IncompleteDocuments(problems.join(" | ")).into());
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn issues(root: &Path, dir: &Path) -> Result<Vec<String>> {
+    let mut errors = Vec::new();
+    for (name, kind) in [
+        ("ASSIGNMENT.md", "assignment"),
+        ("TODO.md", "todo"),
+        ("MEMORY.md", "memory"),
+    ] {
+        let path = dir.join(name);
+        files::ordinary_file(root, &path, false)?;
+        let mut bytes = Vec::new();
+        std::fs::File::open(path)?
+            .take(65537)
+            .read_to_end(&mut bytes)?;
+        if bytes.len() > 65536 {
+            errors.push(format!("{name} exceeds 64 KiB"));
+            continue;
+        }
+        let Ok(text) = std::str::from_utf8(&bytes) else {
+            errors.push(format!("{name} must be UTF-8"));
+            continue;
+        };
+        errors.extend(
+            crate::documents::agent_issues(kind, text, true)
+                .into_iter()
+                .map(|issue| format!("{name} {issue}")),
+        );
+    }
+    Ok(errors)
+}

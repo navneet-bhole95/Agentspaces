@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug)]
 pub enum BernardError {
     Busy,
+    IncompleteDocuments(String),
     ResumeChoice(String),
     Conflict(&'static str),
     Provisioning(anyhow::Error),
@@ -22,6 +23,7 @@ impl fmt::Display for BernardError {
                 output,
                 "Existing Task agents (id, client, state): {options}"
             ),
+            Self::IncompleteDocuments(message) => output.write_str(message),
             Self::Busy => output.write_str("workspace database is busy; retry the operation"),
             Self::Conflict(reason) => write!(output, "{reason}"),
             Self::Provisioning(error) => write!(
@@ -75,11 +77,14 @@ pub struct Repository {
     pub repo_key: String,
     pub order_path: Option<PathBuf>,
     pub approved_revision: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order_review: Option<serde_json::Value>,
     pub path: PathBuf,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Registration {
+    pub document_issues: Vec<String>,
     pub repositories: Vec<Repository>,
     pub agent_id: String,
     pub run_id: String,
@@ -104,6 +109,9 @@ pub struct Registration {
     pub todo_path: PathBuf,
     pub memory_path: PathBuf,
     pub pact_path: PathBuf,
+    /// Complete workspace policy only. Large policies must be read from pact_path.
+    pub pact_text: Option<String>,
+    pub engineering_path: PathBuf,
     pub role_path: PathBuf,
     pub workflow_path: PathBuf,
     pub qa_path: PathBuf,

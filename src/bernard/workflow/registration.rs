@@ -14,6 +14,22 @@ use crate::{
 
 use super::projects::{resolve_space, resolve_task, validate_slug, validate_text};
 
+// Bound the MCP response without ever presenting a partial policy as complete.
+fn inline_pact(path: &std::path::Path) -> Result<Option<String>> {
+    use std::io::Read;
+    const MAX: usize = 16 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take((MAX + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MAX {
+        return Ok(None);
+    }
+    let text = String::from_utf8(bytes).context("Workspace PACT.md must be UTF-8")?;
+    ensure!(!text.trim().is_empty(), "Workspace PACT.md is empty");
+    Ok(Some(text))
+}
+
 struct Scaffold<'a> {
     space: &'a Space,
     task: &'a Task,
@@ -343,10 +359,23 @@ impl Bernard {
             &qa_path,
             include_bytes!("../../../instructions/QA.md"),
         )?;
+        files::write_new(
+            self.root(),
+            &instructions.join("ORDER-LIFECYCLE.md"),
+            include_bytes!("../../../instructions/ORDER-LIFECYCLE.md"),
+        )?;
         let docs_path = instructions.join("DOCS.md");
-        for path in [&pact_path, &role_path, &workflow_path, &docs_path] {
+        let engineering_path = instructions.join("ENGINEERING.md");
+        for path in [
+            &pact_path,
+            &role_path,
+            &workflow_path,
+            &docs_path,
+            &engineering_path,
+        ] {
             files::ordinary_file(self.root(), path, false)?;
         }
+        let pact_text = inline_pact(&pact_path)?;
         let mut repositories = self.task_repositories(&space.id, &task.id)?;
         // Never direct a client to read a draft. task repos exposes authoring destinations.
         let order_candidate = space_path.join("ORDER.md");
@@ -358,6 +387,7 @@ impl Bernard {
             None
         };
         for repo in &mut repositories {
+            self.prepare_order(repo);
             if repo.approved_revision.is_none() {
                 repo.order_path = None;
             }
@@ -373,14 +403,23 @@ impl Bernard {
         let assignment_path = agent_path.join("ASSIGNMENT.md");
         let todo_path = agent_path.join("TODO.md");
         let memory_path = agent_path.join("MEMORY.md");
-        for path in [&assignment_path, &todo_path, &memory_path] {
+        for (path, template) in [
+            (
+                &assignment_path,
+                include_str!("../../../templates/assignment.md"),
+            ),
+            (&todo_path, include_str!("../../../templates/todo.md")),
+            (&memory_path, include_str!("../../../templates/memory.md")),
+        ] {
             if create {
-                files::create_empty(self.root(), path)?;
+                files::write_new(self.root(), path, template.as_bytes())?;
             } else {
                 files::ordinary_file(self.root(), path, false)?;
             }
         }
+        let document_issues = super::documents::issues(self.root(), &agent_path)?;
         Ok(Registration {
+            document_issues,
             repositories,
             agent_id: agent.id.clone(),
             run_id: run.id.clone(),
@@ -405,6 +444,8 @@ impl Bernard {
             todo_path,
             memory_path,
             pact_path,
+            pact_text,
+            engineering_path,
             role_path,
             workflow_path,
             qa_path,
@@ -444,7 +485,7 @@ impl Bernard {
     }
 }
 
-fn agent_component(id: &str) -> Result<PathBuf> {
+pub(super) fn agent_component(id: &str) -> Result<PathBuf> {
     let uuid = Uuid::parse_str(id).context("invalid stored Agent ID")?;
     ensure!(uuid.to_string() == id, "invalid stored Agent ID format");
     Ok(PathBuf::from(id))

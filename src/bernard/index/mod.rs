@@ -1,5 +1,5 @@
 //! Local graph with a disposable syntax index and durable product knowledge. Facts describe syntax, not runtime behaviour.
-mod extract;
+pub(crate) mod extract;
 mod flows;
 mod retrieve;
 pub use flows::{Flow, Step, Summary};

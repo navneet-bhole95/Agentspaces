@@ -1,57 +1,42 @@
 ---
-id: order-<repo-key>
+id: order-<repository>
 type: order
-owner: <agent-or-human>
+format: layered-v2
+owner: <reviewer>
 created: <YYYY-MM-DD>
 revision: 1
 status: draft
-links: <canonical paths or "none">
+links: order-evidence.sqlite3
 ---
 
-# The Order: <repo-key>
+# Order
 
-Approved revision: <sha>. Rules only; link the evidence instead of repeating it.
+Use a path from the repository root. A single dot covers the whole repository. End directory targets with a slash. Repeat the five-line block per rule. Keep only rules you can support from the target. See ORDER-LIFECYCLE.md for allowed units.
 
-## Stack and versions
+## Language
 
-- Runtime and version: <name, exact version, source file:line>
-- Package manager and manifest: <command, path>
-- Test, typecheck and lint: <exact commands>
-- Toolchain pins: <file:line>
+- L1 | <language> | <line, expression, statement, type or function> | <target>
+  Require: <local syntax, type, return or error-handling decision>
+  Avoid: <the concrete alternative that obscures intent or fails>
+  Evidence: <path:start-end@blob>
+  Check: <lint, compile or small test and expected result>
 
-## Folder map
+## Framework
 
-- `<path>` — <what lives here; link the owning guide>
-- `<path>` — <what lives here; link the owning guide>
+- F1 | <framework or library> | <function, hook, component, file or folder> | <target>
+  Require: <framework API, lifecycle or placement convention>
+  Avoid: <framework-specific misuse>
+  Evidence: <path:start-end@blob>
+  Check: <exercise the integration and state the observed behavior required>
 
-## Naming
+## Repository
 
-- <Rule, its scope, and one real example from `path:line`>
-
-## Patterns to prefer
-
-- <Rule. Example: `path:line`. Verify with `<command>`.>
-
-## Patterns to avoid
-
-- <Anti-pattern and the preferred replacement. Source: `path:line`.>
-
-## Verify commands
-
-- `<command>` — <what a pass proves; link the check>
-
-## Domain index
-
-- <Domain> — <entry point `path:line`, owning flow, linked document>
-
-## Sharp edges
-
-- <Trap, consequence, and the check that catches it; link the evidence>
-
-## Open questions
-
-- <Question, owner, date opened, and the linked decision or "unresolved">
+- R1 | <owner or product flow> | <file, folder, module, dependency, flow or architecture> | <target>
+  Require: <owner, existing entry point and allowed dependency direction>
+  Avoid: <specific boundary bypass or second implementation>
+  Evidence: <path:start-end@blob>
+  Check: <boundary test or user journey and expected result>
 
 ## Observations
 
-- <YYYY-MM-DD: observed fact, and the revision it was seen at>
+- <Evidence gaps and unresolved decisions for the owner>

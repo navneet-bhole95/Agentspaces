@@ -202,6 +202,7 @@ impl Bernard {
             path: client_path(&path),
             order_path: Some(client_path(&file)),
             approved_revision: revision,
+            order_review: None,
         })
     }
 
@@ -280,6 +281,7 @@ impl Bernard {
         }
         repo.path = path;
         self.index_attached(&repo);
+        self.prepare_order(&mut repo);
         Ok(repo)
     }
 
@@ -361,7 +363,7 @@ impl Bernard {
         files::directory(self.root(), &path, false)?;
         let path = client_path(&path);
         let repo_key = identity(&path)?;
-        let repo = self.repository(name.into(), repo_key.clone(), path)?;
+        let mut repo = self.repository(name.into(), repo_key.clone(), path)?;
         let tx = store::write(&mut conn)?;
         let existing: Option<(String, String)> = {
             let mut q=tx.prepare("SELECT name,repo_key FROM task_repositories WHERE task_id=?1 AND (name=?2 OR repo_key=?3)")?;
@@ -381,6 +383,7 @@ impl Bernard {
         }
         store::commit(tx)?;
         self.index_attached(&repo);
+        self.prepare_order(&mut repo);
         Ok(repo)
     }
 

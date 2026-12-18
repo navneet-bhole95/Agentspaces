@@ -51,6 +51,7 @@ impl Bernard {
         let tx = store::write(&mut conn)?;
         let row = store::overview::inspect_agent(&tx, id)?.context("Agent not found")?;
         ensure!(row.status != "completed", "Already completed");
+        self.require_documents(&tx, &row)?;
         let at = now()?;
         tx.execute("UPDATE runs SET status='completed',status_reason=NULL,last_activity_summary=?1,
             last_activity_source='caller_reported',last_activity_at=?2,activity_version=activity_version+1 WHERE id=?3",
@@ -93,6 +94,12 @@ impl Bernard {
         let run = agents::run_for_key(&transaction, &hash)?
             .filter(|run| run.ready && run.id == input.run_id)
             .context("Run credential does not authorize this activity report")?;
+        if input.status == "completed" {
+            let row = store::overview::inspect_agent(&transaction, &run.agent_id)?
+                .filter(|r| r.run_id == run.id)
+                .context("Run changed during completion")?;
+            self.require_documents(&transaction, &row)?;
+        }
         let last_activity_at = now()?;
         let affected = store::sql(transaction.execute(
             "UPDATE runs SET status = ?1, status_reason = ?2, last_activity_summary = ?3,

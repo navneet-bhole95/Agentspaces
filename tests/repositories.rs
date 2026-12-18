@@ -381,3 +381,165 @@ fn git_links_clone_register_and_retry_without_network() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn order_inventory_crosses_task_scope_and_reuses_only_unchanged_sources() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let src = d.path().join("app");
+    source(&src);
+    let commit = |dir: &Path| {
+        git(dir, &["add", "."]);
+        git(
+            dir,
+            &[
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                "change",
+            ],
+        );
+    };
+    for path in [
+        "src/pay/entry.rs",
+        "src/auth/guard.rs",
+        "src/pay/other.rs",
+        "tests/my test.rs",
+        "Cargo.toml",
+    ] {
+        let file = src.join(path);
+        fs::create_dir_all(file.parent().unwrap())?;
+        fs::write(file, format!("// {path}\nsecond line\n"))?;
+    }
+    commit(&src);
+    let b = tracker(&d.path().join("workspace"))?;
+    let one = b.attach_repository("demo", "one", "app", Some(&src))?;
+    let other = b.attach_repository("demo", "two", "other", Some(&src))?;
+    assert_eq!(one.order_review.as_ref().unwrap()["tracked"], 6);
+    assert_eq!(other.order_review.as_ref().unwrap()["cached"], true);
+    let scan = || b.order_scan("demo", "one", "app", 0);
+    let check = || b.order_check("demo", "one", "app");
+    let read = |p: &str| b.order_read("demo", "one", "app", p, None);
+    let register = |task: &str| {
+        b.register_agent(RegisterAgent {
+            space: "demo".into(),
+            task: task.into(),
+            role: None,
+            parent_agent_id: None,
+            provider: None,
+            surface: None,
+            native_session_ref: None,
+            registration_key: uuid::Uuid::new_v4().to_string(),
+            resume_agent_id: None,
+            previous_run_key: None,
+            activity: "Inspect evidence".into(),
+        })
+    };
+    let before = scan()?;
+    assert_eq!(before["missing_groups"], 4);
+    fs::write(one.path.join("src/pay/entry.rs"), "uncommitted")?;
+    assert!(read("../outside:1-1").is_err());
+    assert!(read("src/pay/entry.rs:1-3").is_err());
+    let first = read("src/pay/entry.rs:1-1")?;
+    assert_eq!(first["lines"][0], "// src/pay/entry.rs");
+    let citation = first["citation"].as_str().unwrap();
+    let rules = format!(
+        "---\nid: order-app\ntype: order\nformat: layered-v2\nowner: test\ncreated: 2026-12-18\nrevision: 1\nstatus: approved\nlinks: order-evidence.sqlite3\n---\n# Rules\n## Language\n- L1 | rust | function | .\n  Require: prefer Result\n  Avoid: panic\n  Evidence: {citation}\n  Check: cargo test\n## Framework\n- N/A | no framework\n## Repository\n- R1 | payments | flow | src/pay/\n  Require: reuse entry\n  Avoid: direct calls\n  Evidence: {citation}\n  Check: exercise entry\n## Observations\n"
+    );
+    let path = one.order_path.as_ref().unwrap();
+    fs::write(
+        path,
+        "---\ntype: order\nrevision: 1\nstatus: approved\n---\n# Legacy",
+    )?;
+    let legacy = register("one")?;
+    assert_eq!(
+        legacy.repositories[0].order_review.as_ref().unwrap()["status"],
+        "legacy_unverified"
+    );
+    assert!(legacy.repositories[0].order_path.is_none());
+    fs::write(path, &rules)?;
+    assert!(check().unwrap_err().to_string().contains("unsampled"));
+    assert!(register("one")?.repositories[0].order_path.is_none());
+    read("src/auth/guard.rs:1-2")?;
+    read("tests/my test.rs:1-2")?;
+    read("Cargo.toml:1-2")?;
+    let summary = scan()?;
+    assert_eq!(summary["files_served"], 4);
+    assert_eq!(summary["reads"].as_array().unwrap().len(), 4);
+    assert_eq!(summary["reads"][0]["current"], true);
+    assert_eq!(check()?["verified_rules"], 2);
+    assert_eq!(
+        scan()?["last_check_for_commit"]["citations"]["R1"],
+        citation
+    );
+    assert!(register("two")?.repositories[0].order_path.is_some());
+    let scoped=rules.replace("- N/A | no framework",&format!("- F1 | axum | function | src/pay/\n  Require: typed extractor\n  Avoid: global state\n  Evidence: {citation}\n  Check: send request"));
+    let resolve = |p: &str| b.order_for("demo", "one", "app", p, false);
+    for (from, to) in [
+        ("rust | function", "rust | folder"),
+        ("rust | function", "typescript | function"),
+        ("axum | function", "axum | architecture"),
+        ("payments | flow", "payments | expression"),
+        ("flow | src/pay/", "flow | src/auth/"),
+        ("axum | function | src/pay/", "axum | file | src/pay/"),
+        ("F1 |", "L2 |"),
+        ("src/pay/\n  Require:", "../\n  Require:"),
+    ] {
+        let invalid = scoped.replace(from, to);
+        assert_ne!(invalid, scoped);
+        fs::write(path, invalid)?;
+        assert!(check().is_err(), "accepted {to}");
+    }
+    fs::write(path, scoped.replace("status: approved", "status: draft"))?;
+    assert!(resolve("src/pay/new.rs").is_err());
+    let preview = b.order_for("demo", "one", "app", "src/pay/new.rs", true)?;
+    assert_eq!(preview["layers"]["framework"][0]["id"], "F1");
+    assert!(preview["approved_revision"].is_null());
+    fs::write(path, &scoped)?;
+    let result = resolve("src/pay/new.rs")?;
+    for (layer, id) in [
+        ("language", "L1"),
+        ("framework", "F1"),
+        ("repository", "R1"),
+    ] {
+        assert_eq!(result["layers"][layer][0]["id"], id);
+    }
+    assert_eq!(
+        register("two")?.repositories[0]
+            .order_review
+            .as_ref()
+            .unwrap()["layers"],
+        result["layers"]
+    );
+    let other = resolve("src/payment/guard.rs")?;
+    assert_eq!(other["layers"]["language"][0]["id"], "L1");
+    assert_eq!(other["layers"]["framework"], serde_json::json!([]));
+    assert_eq!(other["layers"]["repository"], serde_json::json!([]));
+    assert_eq!(
+        resolve("src/auth/login.ts")?["layers"]["language"],
+        serde_json::json!([])
+    );
+    assert!(resolve("../entry.rs").is_err());
+    fs::write(path, rules.replace(":1-1@", ":1-2@"))?;
+    assert!(
+        check()
+            .unwrap_err()
+            .to_string()
+            .contains("missing order-read")
+    );
+    fs::write(path, &rules)?;
+    commit(&one.path);
+    assert_eq!(scan()?["files_served"], 3);
+    assert!(
+        check()
+            .unwrap_err()
+            .to_string()
+            .contains("evidence changed")
+    );
+    assert_eq!(b.order_check("demo", "two", "other")?["verified_rules"], 2);
+    Ok(())
+}

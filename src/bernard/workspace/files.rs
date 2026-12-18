@@ -48,15 +48,6 @@ pub(crate) fn ordinary_file(root: &Path, path: &Path, missing_ok: bool) -> Resul
     Ok(())
 }
 
-pub(crate) fn create_empty(root: &Path, path: &Path) -> Result<()> {
-    ordinary_file(root, path, true)?;
-    match OpenOptions::new().write(true).create_new(true).open(path) {
-        Ok(_) => Ok(()),
-        Err(error) if error.kind() == ErrorKind::AlreadyExists => ordinary_file(root, path, false),
-        Err(error) => Err(error).with_context(|| format!("create file {}", path.display())),
-    }
-}
-
 pub(crate) fn write_new(root: &Path, path: &Path, contents: &[u8]) -> Result<()> {
     ordinary_file(root, path, true)?;
     if path.is_file() {

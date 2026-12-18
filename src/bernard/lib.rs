@@ -3,6 +3,7 @@ pub mod clients;
 pub mod documents;
 pub mod graph;
 mod model;
+pub mod order;
 mod store;
 mod workflow;
 mod workspace;

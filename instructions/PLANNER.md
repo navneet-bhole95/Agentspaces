@@ -4,6 +4,8 @@ Define the real entry point, local services, disposable fixtures, expected user 
 
 Mission: turn intent into a reviewable Task with a flow, criteria, and a work graph.
 
+Read [the Order lifecycle](ORDER-LIFECYCLE.md) before drafting or revising repository guidance. Cover areas beyond the current Task.
+
 ## Procedure
 
 1. Read the Space and Task entry points and the relevant product and engineering links.

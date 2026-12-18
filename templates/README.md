@@ -1,8 +1,6 @@
-# The Founders: document templates
+# AgentSpaces document templates
 
-One template per document type. A document is valid when it has the shared front
-matter, every required heading, and a body inside its budget. `documents.rs`
-checks those three things deterministically; it does not judge prose.
+The three agent files use the compact fields and line budgets in [DOCS.md](../instructions/DOCS.md). Bernard checks draft structure separately from completion readiness. The front matter and section tables below apply to shared documents and historical agent formats only.
 
 ## Shared front matter
 
@@ -27,7 +25,7 @@ readers and agents can rely on it.
 
 | Type | Required headings |
 | --- | --- |
-| `order` | Stack and versions; Folder map; Naming; Patterns to prefer; Patterns to avoid; Verify commands; Domain index; Sharp edges; Open questions; Observations |
+| `order` | Language, Framework, Repository, Observations |
 | `amendment` | Scope; Additions; Overrides; Removals; Reason and owner; Promotion |
 | `task` | Flow; Objective; Scope; Acceptance criteria; Repositories and guide; Context and plan; Review target; Agents and results |
 | `flows` | Actors; Entry points; Happy path; Failure and recovery; Rules and invariants; Out of scope |
