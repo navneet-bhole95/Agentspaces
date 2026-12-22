@@ -31,3 +31,8 @@ tree-sitter-typescript = "0.23.2"
 tree-sitter-go = "0.25.0"
 tree-sitter-java = "0.23.5"
 tree-sitter-c-sharp = "0.24.0"
+
+# Also runs as the isolated client executable, receiving native CLI flags.
+[[test]]
+name = "managed_launch"
+harness = false

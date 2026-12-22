@@ -50,6 +50,13 @@ fn planning_and_bounded_traversal_prioritize_real_declarations() -> Result<()> {
         plan["repositories"][0]["context"]["facts"][0]["name"],
         "charge"
     );
+    assert_eq!(
+        plan["repositories"][0]["example_graph_query"],
+        serde_json::json!({
+            "repository":"shop", "mode":"impact", "search":"charge", "limit":5
+        })
+    );
+    assert!(!plan.to_string().contains(&key));
     let lookup = |mode, term: &str, depth| {
         b.graph_for_run(
             &reg.run_id,

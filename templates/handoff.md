@@ -9,6 +9,9 @@ links: <memory, todo, evidence>
 ---
 
 # Handoff: <task>
+<!-- Agent prompt: Enable a new writer to resume without the transcript. Give the exact commit or patch, branch and any uncommitted paths first. Mark completed work only with evidence.
+Prioritize the remaining blocker, its owner and the consequence of proceeding. End with one command or action, where to run it, what success looks like and when to stop.
+Review: Can the next agent safely take that first step without repeating work or overwriting someone else? Remove chronology. Maximum 28 body lines. -->
 
 State that survives a context reset. Link evidence; do not summarise it twice.
 
@@ -39,4 +42,4 @@ State that survives a context reset. Link evidence; do not summarise it twice.
 
 ## First action
 
-- <The first action the next agent takes>
+- <where to start and action → expected signal, stop if unsafe>

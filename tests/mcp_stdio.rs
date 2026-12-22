@@ -187,6 +187,7 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
             "request_approval",
             "check_approval",
             "repository_graph",
+            "agent_workflow",
             "record_flow"
         ]
     );
@@ -211,6 +212,13 @@ fn mcp_registers_parent_and_child_and_returns_durable_scaffold_paths() {
     .unwrap_or_else(|_| output[2]["result"]["structuredContent"].clone());
     assert!(!parent["agent_id"].as_str().unwrap().is_empty());
     let briefing = parent["briefing"].as_str().unwrap();
+    let workflow = std::fs::read_to_string(parent["workflow_path"].as_str().unwrap()).unwrap();
+    for term in ["order_ready", "order_actions", "task order-for", "Quick"] {
+        assert!(
+            workflow.contains(term) && briefing.contains(term),
+            "missing {term}"
+        );
+    }
     for term in ["ASSIGNMENT.md", "TODO.md", "MEMORY.md", "task_brief_path"] {
         assert!(briefing.contains(term));
     }
@@ -413,6 +421,28 @@ fn approval_round_trip_requires_owner_decision_and_is_scoped_to_requester() {
     let approval = first[1]["result"]["structuredContent"].clone();
     let approval_id = approval["id"].as_str().expect("approval id");
 
+    assert!(
+        approval["next_action"]
+            .as_str()
+            .unwrap()
+            .contains("Do not poll")
+    );
+    assert_eq!(
+        approval["report_expected_version"],
+        approval["activity_version"]
+    );
+    let workflow = |id: &str, credential: &str| {
+        let mut messages = initialized();
+        messages.push(call(
+            3,
+            "agent_workflow",
+            json!({"run_id":id,"registration_key":credential}),
+        ));
+        run_mcp(dir.path(), &messages)[1]["result"]["structuredContent"].clone()
+    };
+    let pending = workflow(run_id, key);
+    assert_eq!(pending["pending_approvals"][0]["id"], approval_id);
+    assert_eq!(pending["activity_version"], approval["activity_version"]);
     let mut repeated = initialized();
     repeated.push(call(3, "request_approval", request_args));
     let repeated_result = run_mcp(dir.path(), &repeated);
@@ -429,6 +459,10 @@ fn approval_round_trip_requires_owner_decision_and_is_scoped_to_requester() {
     let other_run = run_mcp(dir.path(), &other_registration);
     let other = &other_run[1]["result"]["structuredContent"];
 
+    assert_eq!(
+        workflow(other["run_id"].as_str().unwrap(), other_key)["pending_approvals"],
+        json!([])
+    );
     let mut wrong_credentials = initialized();
     wrong_credentials.push(call(
         3,
@@ -479,6 +513,12 @@ fn approval_round_trip_requires_owner_decision_and_is_scoped_to_requester() {
         json!({"run_id":run_id,"registration_key":key,"approval_id":approval_id}),
     ));
     let checked = run_mcp(dir.path(), &check);
+    let refreshed = workflow(run_id, key);
+    assert_eq!(refreshed["pending_approvals"], json!([]));
+    assert_eq!(
+        refreshed["activity_version"],
+        checked[1]["result"]["structuredContent"]["report_expected_version"]
+    );
     assert_eq!(checked[1]["result"]["isError"], false);
     assert_eq!(checked[1]["result"]["structuredContent"]["id"], approval_id);
     assert_eq!(
@@ -557,6 +597,9 @@ fn task_instructions_backfill_without_replacing_custom_files() {
     let agents = task.join("AGENTS.md");
     let claude = task.join("CLAUDE.md");
     let rules = std::fs::read_to_string(&agents).unwrap();
+    assert!(rules.contains("agentspaces_register_agent"));
+    assert!(rules.contains(r#"space="alpha""#));
+    assert!(rules.contains(r#"task="work""#));
     for term in [
         "alpha / work",
         "register_agent",
@@ -592,6 +635,15 @@ fn task_instructions_backfill_without_replacing_custom_files() {
             "ENGINEERING.md",
             "QA.md",
             "parent_agent_id",
+            "embedded prompt",
+            "first tool call",
+            "agentspaces_repository_graph",
+            "Reading placeholder notes",
+            "Before the first source edit",
+            "example_graph_query",
+            "Do not poll",
+            "order_ready",
+            "task order-for",
             "ASSIGNMENT.md",
             "TODO.md",
             "MEMORY.md",
@@ -599,6 +651,10 @@ fn task_instructions_backfill_without_replacing_custom_files() {
             assert!(guidance.contains(term), "missing {term}");
         }
         let import = std::fs::read_to_string(folder.join("CLAUDE.md")).unwrap();
+        for term in ["ASSIGNMENT.md", "TODO.md", "MEMORY.md", "before pausing"] {
+            assert!(import.contains(term), "missing Claude guidance for {term}");
+        }
+        assert!(guidance.contains("Bernard does not track whether you updated them"));
         assert!(import.starts_with("@AGENTS.md") && import.contains("PACT.md"));
     }
     std::fs::remove_file(&agents).unwrap();
@@ -873,4 +929,390 @@ fn registration_delivers_current_workspace_policy_even_after_reconnect() {
     assert!(r["pact_path"].as_str().unwrap().ends_with("PACT.md"));
     std::fs::write(&path, "  ").unwrap();
     assert_eq!(run_mcp(dir.path(), &requests)[1]["result"]["isError"], true);
+}
+
+#[test]
+fn workflow_notifies_a_registered_writer_about_a_late_repository() {
+    let dir = setup();
+    let root = dir.path();
+    let key = "late-attachment-key-0123456789";
+    let mut requests = initialized();
+    requests.push(register(2, "work", key, None));
+    let initial = run_mcp(root, &requests);
+    let agent = &initial[1]["result"]["structuredContent"];
+    assert_eq!(agent["order_actions"], json!([]));
+    let id = agent["agent_id"].as_str().unwrap();
+    let src = root.join("fixture");
+    std::fs::create_dir(&src).unwrap();
+    std::fs::write(src.join("app.rs"), "fn main() {}\n").unwrap();
+    for args in [
+        &["init", "-q"][..],
+        &["add", "app.rs"],
+        &[
+            "-c",
+            "user.name=test",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "app",
+        ],
+    ] {
+        assert!(
+            Command::new("git")
+                .args(args)
+                .current_dir(&src)
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+    let repo = cli(
+        root,
+        &[
+            "task",
+            "attach",
+            "alpha",
+            "work",
+            "app",
+            "--from",
+            src.to_str().unwrap(),
+        ],
+    );
+    assert_eq!(repo["order_review"]["onboarding"]["author_agent"], id);
+    let mut activity = initialized();
+    activity.push(call(3,"report_activity",json!({"registration_key":key,"run_id":agent["run_id"],"status":"working","expected_version":0,"activity":"Checking guidance"})));
+    let updated = run_mcp(root, &activity);
+    let workflow = &updated[1]["result"]["structuredContent"]["workflow"];
+    assert_eq!(workflow["order_actions"][0]["action"], "author_draft");
+    assert!(!workflow["document_issues"].as_array().unwrap().is_empty());
+    assert_eq!(cli(root, &["agent", "workflow", &id[..8]]), *workflow);
+    let action = &workflow["order_actions"][0];
+    assert_eq!(action["order_ready"], false);
+    assert!(action.get("authoring_path").is_none());
+    let path = action["draft_path"].as_str().unwrap();
+    let draft = std::fs::read_to_string(path).unwrap();
+    assert!(draft.contains("counterexample"));
+    assert!(draft.contains("Default to no change"));
+    assert!(draft.contains("reuse its ID"));
+    assert!(draft.trim_end().ends_with("## Observations"));
+    assert!(draft.contains(id));
+    assert!(draft.contains("status: draft"));
+    for (name, body) in [
+        (
+            "assignment_path",
+            "Outcome: review\nScope: app\nCheck: inspect",
+        ),
+        ("todo_path", "- [x] inspected"),
+        ("memory_path", "Evidence: inspected\nNext: none"),
+    ] {
+        let file = agent[name].as_str().unwrap();
+        let template = std::fs::read_to_string(file).unwrap();
+        let normalized = template.replace("\r\n", "\n");
+        let (header, _) = normalized.split_once("\n\n").unwrap();
+        assert!(header.contains("<!-- Agent prompt:"));
+        std::fs::write(file, format!("{header}\n\n{body}\n")).unwrap();
+    }
+    let b = bernard::Bernard::open(root).unwrap();
+    assert!(
+        b.finish_agent(id, "Premature")
+            .unwrap_err()
+            .to_string()
+            .contains("ORDER.md")
+    );
+    let read = b
+        .order_read("alpha", "work", "app", "app.rs:1-1", Some(id))
+        .unwrap();
+    let body = format!(
+        "{}\n## Language\n- L1 | rust | function | .\n Require: use main\n Avoid: extra entry points\n Evidence: {}\n Check: compile\n## Framework\n- N/A | standalone\n## Repository\n- R1 | app | file | app.rs\n Require: one entry point\n Avoid: duplicate startup\n Evidence: {}\n Check: run app\n## Observations\n",
+        draft.split("## Language").next().unwrap(),
+        read["citation"].as_str().unwrap(),
+        read["citation"].as_str().unwrap()
+    );
+    // A new ID and a different check do not justify repeating a decision.
+    let duplicate = body.replace("## Observations", &format!(
+        "- R2 | app | file | app.rs\n Require: one entry point\n Avoid: duplicate startup\n Evidence: {}\n Check: alternate check\n## Observations",
+        read["citation"].as_str().unwrap()
+    ));
+    std::fs::write(path, &duplicate).unwrap();
+    let rejected = run_mcp(root, &requests);
+    let action = &rejected[1]["result"]["structuredContent"]["order_actions"][0];
+    assert_eq!(action["action"], "author_draft");
+    assert!(
+        action["remaining"]
+            .as_str()
+            .unwrap()
+            .contains("R2 duplicates R1")
+    );
+    assert!(b.finish_agent(id, "Duplicate").is_err());
+    assert_eq!(std::fs::read_to_string(path).unwrap(), duplicate);
+    std::fs::write(path, &body).unwrap();
+    b.order_read("alpha", "work", "app", "app.rs:1-1", Some(id))
+        .unwrap();
+    let retry = run_mcp(root, &requests);
+    let resumed = &retry[1]["result"]["structuredContent"];
+    assert_eq!(
+        resumed["order_actions"][0]["action"],
+        "request_owner_review"
+    );
+    assert_eq!(resumed["order_actions"][0]["order_ready"], false);
+    assert_eq!(resumed["run_id"], agent["run_id"]);
+    assert_eq!(std::fs::read_to_string(path).unwrap(), body);
+    b.finish_agent(id, "Draft ready for review").unwrap();
+}
+
+#[test]
+fn optional_templates_are_shared_recoverable_and_never_precreate_task_work() {
+    let dir = setup();
+    let root = dir.path();
+    let library = root.join("instructions/templates");
+    let spec = library.join("SPEC.md");
+    let plan = library.join("PLAN.md");
+    let original = std::fs::read(&spec).unwrap();
+    assert!(original.starts_with(b"---"));
+    std::fs::write(&plan, "custom plan").unwrap();
+    std::fs::remove_file(&spec).unwrap();
+    let mut requests = initialized();
+    requests.push(register(
+        2,
+        "work",
+        "optional-doc-templates-0123456789",
+        None,
+    ));
+    for _ in 0..2 {
+        let response = run_mcp(root, &requests);
+        let agent = &response[1]["result"]["structuredContent"];
+        let returned = std::path::Path::new(agent["templates_path"].as_str().unwrap());
+        assert_eq!(
+            returned.canonicalize().unwrap(),
+            library.canonicalize().unwrap()
+        );
+        assert!(
+            agent["briefing"]
+                .as_str()
+                .unwrap()
+                .contains("templates_path")
+        );
+        assert_eq!(std::fs::read(&spec).unwrap(), original);
+        assert_eq!(std::fs::read_to_string(&plan).unwrap(), "custom plan");
+        for name in [
+            "SPEC",
+            "EVIDENCE",
+            "FINDINGS",
+            "FLOWS",
+            "HANDOFF",
+            "AMENDMENT",
+            "PRODUCT",
+            "DECISIONS",
+            "ARCHITECTURE",
+        ] {
+            let content = std::fs::read_to_string(returned.join(format!("{name}.md"))).unwrap();
+            assert!(content.contains("<!-- Agent prompt:"), "{name}");
+        }
+        let task = root.join("spaces/alpha/tasks/work");
+        assert!(!task.join("docs/product/SPEC.md").exists());
+        assert!(!task.join("docs/engineering/PLAN.md").exists());
+    }
+}
+
+#[test]
+fn agent_selects_scope_without_note_freshness_tracking() {
+    use std::fs;
+    let tmp = setup();
+    let root = tmp.path();
+    let source = root.join("source");
+    fs::create_dir_all(source.join("pay")).unwrap();
+    fs::create_dir_all(source.join("other")).unwrap();
+    fs::write(source.join("pay/total.py"), "def total(): return 1\n").unwrap();
+    fs::write(source.join("other/report.py"), "def report(): return 0\n").unwrap();
+    let git = |dir: &std::path::Path, args: &[&str]| {
+        let status = Command::new("git")
+            .current_dir(dir)
+            .args([
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    };
+    git(&source, &["init", "-q"]);
+    git(&source, &["add", "."]);
+    git(&source, &["commit", "-qm", "initial"]);
+    let key = "scope-test-key-0123456789";
+    let register_again = || {
+        let mut req = initialized();
+        req.push(register(3, "work", key, None));
+        run_mcp(root, &req)[1]["result"]["structuredContent"].clone()
+    };
+    let agent = register_again();
+    let aid = agent["agent_id"].as_str().unwrap();
+    let repo = cli(
+        root,
+        &[
+            "task",
+            "attach",
+            "alpha",
+            "work",
+            "shop",
+            "--from",
+            source.to_str().unwrap(),
+        ],
+    );
+    let checkout = std::path::Path::new(repo["path"].as_str().unwrap());
+    let request = |name: &str, extra: Value| {
+        let mut args = json!({"run_id":agent["run_id"],"registration_key":key});
+        args.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let mut req = initialized();
+        req.push(call(3, name, args));
+        run_mcp(root, &req)[1]["result"].clone()
+    };
+    let refresh = || request("agent_workflow", json!({}))["structuredContent"].clone();
+    let report = |version: i64, status: &str| {
+        request(
+            "report_activity",
+            json!({
+                "expected_version":version,"status":status,"activity":"Reviewing billing","reason":"Checking scope"
+            }),
+        )
+    };
+    assert_eq!(
+        request(
+            "agent_workflow",
+            json!({"registration_key":"different-session-123456"})
+        )["isError"],
+        true
+    );
+    let hints = request(
+        "repository_graph",
+        json!({"mode":"impact","repository":"shop","search":"total"}),
+    );
+    assert_ne!(hints["isError"], true);
+    assert_eq!(refresh()["declared_paths"], json!({}));
+    let file = |key: &str| std::path::PathBuf::from(agent[key].as_str().unwrap());
+    let brief = "Outcome: change total\nScope: Quick, billing only\nCheck: result is 2\nPath: shop pay/total.py\n";
+    fs::write(
+        file("assignment_path"),
+        format!("{brief}Path: shop ../escape\n"),
+    )
+    .unwrap();
+    assert!(
+        refresh()["document_issues"]
+            .to_string()
+            .contains("relative-file")
+            || refresh()["document_issues"]
+                .to_string()
+                .contains("relative file")
+    );
+    fs::write(file("assignment_path"), brief).unwrap();
+    let before = refresh();
+    assert_eq!(
+        before["order_actions"][0]["scope"]["gaps"],
+        json!(["pay/total.py"])
+    );
+    let b = bernard::Bernard::open(root).unwrap();
+    let read = b
+        .order_read("alpha", "work", "shop", "pay/total.py:1-1", Some(aid))
+        .unwrap();
+    let path = std::path::PathBuf::from(before["order_actions"][0]["draft_path"].as_str().unwrap());
+    let draft = fs::read_to_string(&path).unwrap();
+    let proposed = format!(
+        "{}## Language\n- N/A | no local language decision\n## Framework\n- N/A | standalone\n## Repository\n- R1 | billing | folder | pay/\n Require: reuse total\n Avoid: duplicate math\n Evidence: {}\n Check: total returns amount\n## Observations\n",
+        draft.split("## Language").next().unwrap(),
+        read["citation"].as_str().unwrap()
+    );
+    fs::write(&path, &proposed).unwrap();
+    assert_eq!(
+        refresh()["order_actions"][0]["action"],
+        "request_owner_review"
+    );
+    assert!(
+        b.order_check("alpha", "work", "shop")
+            .unwrap_err()
+            .to_string()
+            .contains("unsampled")
+    );
+    fs::write(&path, proposed.replace("status: draft", "status: approved")).unwrap();
+    let scoped = refresh();
+    assert_eq!(scoped["order_actions"][0]["order_ready"], true);
+    assert_eq!(
+        scoped["order_actions"][0]["layers"]["repository"][0]["id"],
+        "R1"
+    );
+    let todo = file("todo_path");
+    let memory = file("memory_path");
+    fs::write(&todo, "- [>] verify total").unwrap();
+    fs::write(&memory, "Evidence: baseline returns 1\nNext: implement").unwrap();
+    assert_eq!(
+        report(0, "working")["structuredContent"]["activity_version"],
+        1
+    );
+    fs::write(checkout.join("pay/total.py"), "def total(): return 2\n").unwrap();
+    let dirty = refresh();
+    assert_eq!(dirty["changed_paths"]["shop"], json!(["pay/total.py"]));
+    assert!(!dirty["document_issues"].to_string().contains("unchanged"));
+    assert_eq!(
+        report(1, "working")["structuredContent"]["activity_version"],
+        2
+    );
+    assert_eq!(
+        report(2, "blocked")["structuredContent"]["activity_version"],
+        3
+    );
+    assert_eq!(register_again()["run_id"], agent["run_id"]);
+    fs::write(&todo, "- [x] verified total").unwrap();
+    b.check_documents(aid).unwrap();
+    // A second edit does not force an artificial rewrite of either document.
+    fs::write(checkout.join("pay/total.py"), "def total(): return 3\n").unwrap();
+    b.check_documents(aid).unwrap();
+    fs::write(checkout.join("extra.py"), "print(1)\n").unwrap();
+    fs::write(&todo, "- [x] tested 3").unwrap();
+    fs::write(&memory, "Evidence: total returned 3\nNext: none").unwrap();
+    assert!(
+        b.check_documents(aid)
+            .unwrap_err()
+            .to_string()
+            .contains("extra.py")
+    );
+    fs::write(
+        file("assignment_path"),
+        format!("{brief}Path: shop extra.py\n"),
+    )
+    .unwrap();
+    b.check_documents(aid).unwrap();
+    git(checkout, &["add", "pay/total.py"]);
+    git(checkout, &["commit", "-qm", "change cited code"]);
+    let stale = refresh();
+    assert_eq!(stale["order_actions"][0]["order_ready"], false);
+    assert!(
+        b.finish_agent(aid, "stale")
+            .unwrap_err()
+            .to_string()
+            .contains("Order needs review")
+    );
+    assert_eq!(report(3, "completed")["isError"], true);
+    let current = b
+        .order_read("alpha", "work", "shop", "pay/total.py:1-1", Some(aid))
+        .unwrap();
+    let approved = proposed
+        .replace("status: draft", "status: approved")
+        .replace(
+            read["citation"].as_str().unwrap(),
+            current["citation"].as_str().unwrap(),
+        );
+    fs::write(&path, approved).unwrap();
+    assert_eq!(
+        report(3, "completed")["structuredContent"]["activity_version"],
+        4
+    );
 }

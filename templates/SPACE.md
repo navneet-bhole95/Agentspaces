@@ -1,4 +1,8 @@
 # <Project name>
+<!-- Agent prompt: Help a newcomer find the accepted behavior, code owner and active work in one screen.
+Start with the user, the outcome they need and one constraint that applies across Tasks. Use one line per link and say what decision it answers.
+Group links by subject. Mark proposals and pending Orders clearly. Leave Task history in TASK.md.
+Review: Could a new agent find the current product decision and approved repository rules without reading chat? Remove stale or duplicate links. -->
 
 ## Brief
 
@@ -10,8 +14,8 @@
 
 ## Repository guides
 
-- <Repository> — <guide link> — <missing | in progress | ready | review needed>
+- <Repository> — <shared ORDER.md link and approved revision or pending review>
 
 ## Tasks
 
-- <Link each active or important Task entry point here.>
+- <Task link> — <decision or change it owns> — <status>

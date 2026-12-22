@@ -215,7 +215,12 @@ impl Bernard {
                 .context("Repository unavailable")
                 .and_then(|resolved| self.lookup(resolved, &query))
             {
-                Ok(report) => json!({"repository":repo.name,"context":report}),
+                Ok(report) => {
+                    // Show one bounded example. Only the agent selects the real entry point.
+                    let example = report.facts.iter().find(|hit| !hit.name.trim().is_empty() && hit.name.len() <= 128)
+                        .map(|hit| json!({"repository":repo.name,"mode":"impact","search":hit.name,"limit":5}));
+                    json!({"repository":repo.name,"context":report,"example_graph_query":example})
+                }
                 Err(_) => json!({"repository":repo.name,"unavailable":true}),
             };
             let size = item.to_string().len();

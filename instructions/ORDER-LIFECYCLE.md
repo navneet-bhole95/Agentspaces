@@ -1,14 +1,32 @@
 # Repository Order
 
-One upstream repository owns one Order. Its evidence is shared across checkouts only when both path and Git blob match. Keep cross-repository decisions in SPACE.md. A Space Order is only a fallback for Tasks without repositories.
+One upstream repository owns one Order. Reuse recorded evidence across checkouts at the same path when the blob or verified source range matches. Keep cross-repository decisions in SPACE.md. A Space Order is only a fallback for Tasks without repositories.
+
+This is the Order step of [every development flow](WORKFLOW.md). Refresh order_actions after approval. Require order_ready for the affected checkout before dependent planning or edits. Recheck against the actual diff before submission.
 
 ## First review
 
 1. The first planner, or the assigned developer if no planner is needed, owns the draft. Check `repositories[].order_review` at registration. Reuse a checked approved Order. Never infer approval from a file existing. Leave legacy and approved documents intact while preparing an amendment.
-2. Run `agentspaces task order-scan <space> <task> <repo>`. Read the inventory summary and every missing group. Use the returned template and order_path for a missing Order. The owner selects a single writer. A quick fix does not become a repository redesign.
-3. For each missing group, choose a representative implementation. Check entry points, tests, failures, manifests and counterexamples outside the Task. Use `agentspaces task order-read <space> <task> <repo> path:start-end --agent <id>` for each source range. Cite its exact returned path, inclusive lines and blob. Read enough to explain the decision. One token line or an incidental import is insufficient evidence of a convention.
+2. Run `agentspaces task order-scan <space> <task> <repo>`. Use the inventory for orientation. Select paths through the graph and source inspection. Declare them in ASSIGNMENT.md and call agent_workflow to focus the review. For a missing Order, read the embedded prompt at the assigned draft_path. Bernard selects one eligible top-level writer when both the checkout and agent exist. Only the writer receiving author_draft edits draft_path. A quick fix does not become a repository redesign.
+3. Review declared paths marked needs_read. Include counterexamples and policy files relevant to the decision. Other groups can wait for later Tasks. Check entry points, tests, failures, manifests and counterexamples outside the Task. Use `agentspaces task order-read <space> <task> <repo> path:start-end --agent <id>` for each source range. Cite its exact returned path, inclusive lines and blob. Read enough to explain the decision. One token line or an incidental import is insufficient evidence of a convention.
 4. Use the three sections below. Put one explicit decision, one forbidden alternative, a source range and a check with the expected outcome in each rule. Use `- N/A | reason` only for an inapplicable language or framework layer. Record disagreements in Observations for owner review.
-5. Run `agentspaces task order-check <space> <task> <repo>`. Resolve coverage gaps and changed citations. Show the owner the draft, checks and unresolved choices. Only the owner may approve, by setting status to approved. Increment the revision on amendments. Recheck the final file. A successful check never grants approval.
+5. Refresh `agent_workflow`. Resolve scoped gaps and changed citations. Use `agentspaces task order-check <space> <task> <repo>` for a separate full audit. Show the owner the draft, checks and unresolved choices. Only the owner may approve, by setting status to approved. Increment the revision on amendments. Recheck the final file. A successful check never grants approval.
+
+## Deciding whether to change the Order
+
+Start with the existing decision for the affected paths. Sampling another file never obliges the author to add a rule. Preserve the original approved file during review.
+
+| What did the investigation uncover? | What should the agent do? |
+| --- | --- |
+| A new example of the same decision | Leave ORDER.md unchanged. The read receipt already records the example. |
+| A clearer test or wording for an existing decision | Propose an edit under its existing ID. Keep the original scope unless evidence justifies changing it. |
+| A competing pattern or possible exception | Preserve the current rule. Show the owner a concrete path, outcome and counterexample. Use AMENDMENT.md for a proposed exception. |
+| A distinct recurring choice with measurable consequences | Propose one narrow rule with evidence and a check. Show both a matching and an unaffected path. |
+| A rule no longer needed | Propose retirement with the replacement check or decision. Keep its ID retired. |
+
+If an approved document needs a change, summarize the proposed delta in the Task for owner review. Leave the shared document unchanged until authorized. For an older draft, consult the current embedded prompt returned by `task order-scan`. Keep the read log in SQLite and Task-specific choices in TASK.md.
+
+Bernard rejects identical Require/Avoid pairs and directly reversed pairs for overlapping paths within the same layer, subject and unit. Wording is case-sensitive. Reviewers still compare meaning across different phrasing, subjects and layers.
 
 ## Choosing the layer
 
@@ -40,7 +58,7 @@ Bernard checks layer, unit, target, language extension, source range and recorde
 ## What the evidence means
 
 - Attach and registration inventory committed HEAD. Each new commit gets an inventory of paths, Git modes, sizes and object IDs. Cached commits reuse that inventory. Uncommitted, untracked and ignored local changes are outside the baseline. Submodule contents and symlink targets are never traversed.
-- Sample each recognized source extension by its first two directory components and each recognized manifest or guide individually. Empty files, unsupported types and files over 2 MiB remain visible in inventory counts. Sampling is a minimum. A recurring pattern needs independent examples and human review.
+- The optional full audit samples each recognized source extension by its first two directory components and each recognized manifest or guide individually. Empty files, unsupported types and files over 2 MiB remain visible in inventory counts. Sampling is a minimum. A recurring pattern needs independent examples and human review.
 - Read receipts record committed ranges returned through order-read, up to 200 lines per request. Only UTF-8 text is served. Never request credentials or private data. The agent ID is reported, not authenticated. Ordinary editor and shell reads are invisible. A receipt demonstrates retrieval only.
 - The local order-evidence.sqlite3 stores inventory, reads and successful checks by commit and Order digest. Use order-scan with --offset 100 for older read records. last_check_for_commit records historical citations. Rerun order-check to validate the current file.
-- Later Tasks reuse unchanged evidence. A new group needs sampling. If a cited file changes, verify the rule and update the citation through an amendment. Never treat a stale, draft or legacy Order as checked. Preserve prior evidence. If a build lacks these commands, report that gap and do not claim verified coverage.
+- Later Tasks reuse unchanged evidence. New groups need sampling for a full audit. For scoped work check declared files individually. A different Git blob triggers SHA-256 comparison of the cited lines at the same path. An exact match at the original position or a Git-mapped unchanged interval needs no amendment. Whitespace matters except LF versus CRLF. Inspect reused_rules and reused_samples for the current lines. These are comparisons, never new read receipts. Changed manifests and guides still require sampling. If the evidence changes or cannot be mapped, review the affected rule. Amend only the citation or decision that needs to change. Never treat a stale, draft or legacy Order as checked. Preserve prior evidence. If a build lacks these commands, report that gap and do not claim verified coverage.

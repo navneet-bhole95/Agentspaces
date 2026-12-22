@@ -14,6 +14,7 @@ Confirm the Task and register first. On every start, resume or compaction, read 
 
 - Use `WORKFLOW.md` to classify the work before dependent action. Record the flow, reason, applicable boundary and acceptance check in ASSIGNMENT.md before edits or delegation. Choose the lowest flow that fits; move up when a trigger appears.
 - Do not add a planner, architect, manager, or reviewer assignment to a flow that does not need one. A small task must not pay for a large process.
+- Resolve the repository Order in WORKFLOW.md on every flow, including Quick. Before dependent design or code confirm order_ready for each affected checkout. Recheck the actual diff against approved rules before handoff.
 - A phase does not start until the previous artifact exists. The gate is the prerequisite, not the document.
 
 ## Keep the three agent files

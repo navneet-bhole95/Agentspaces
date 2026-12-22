@@ -55,7 +55,7 @@ pub(super) struct Rules<'a> {
     exemptions: BTreeMap<Layer, &'a str>,
 }
 
-pub(super) fn file_path(path: &str) -> Result<()> {
+pub(crate) fn file_path(path: &str) -> Result<()> {
     ensure!(
         !path.is_empty()
             && !path.contains(['\\', ':', '*', '?'])
@@ -93,12 +93,17 @@ impl<'a> Rules<'a> {
             Layer::Repository => &mut self.repository,
         }
     }
-    pub(super) fn for_file(&mut self, path: &str) {
+    pub(super) fn for_paths(&mut self, paths: &BTreeSet<String>) {
         let registry = Registry::new();
-        self.language
-            .retain(|r| contains(r.target, path) && matches_language(&registry, r.subject, path));
-        self.framework.retain(|r| contains(r.target, path));
-        self.repository.retain(|r| contains(r.target, path));
+        self.language.retain(|r| {
+            paths.iter().any(|path| {
+                contains(r.target, path) && matches_language(&registry, r.subject, path)
+            })
+        });
+        self.framework
+            .retain(|r| paths.iter().any(|path| contains(r.target, path)));
+        self.repository
+            .retain(|r| paths.iter().any(|path| contains(r.target, path)));
     }
     pub(super) fn citations(&self) -> BTreeMap<&'a str, &'a str> {
         self.language
@@ -227,7 +232,26 @@ impl<'a> Rules<'a> {
                     "{id}: {source} does not match language {subject}"
                 );
             }
-            result.group(layer).push(rule);
+            // Compare only explicit alternatives in the same decision context.
+            // Preserve case and internal whitespace: either may be significant in code.
+            let group = result.group(layer);
+            for prior in group.iter().filter(|p| {
+                p.subject == subject
+                    && p.unit == unit
+                    && (contains(p.target, target) || contains(target, p.target))
+            }) {
+                ensure!(
+                    prior.require != rule.require || prior.avoid != rule.avoid,
+                    "{id} duplicates {} on overlapping paths. Reuse the existing rule ID.",
+                    prior.id
+                );
+                ensure!(
+                    prior.require != rule.avoid || prior.avoid != rule.require,
+                    "{id} reverses {} on overlapping paths. Ask the owner to resolve the conflict.",
+                    prior.id
+                );
+            }
+            group.push(rule);
         }
         for layer in [Layer::Language, Layer::Framework, Layer::Repository] {
             ensure!(
@@ -277,10 +301,37 @@ mod tests {
             ("server/api.go", vec!["R2"]),
         ] {
             let mut rules = Rules::parse(RULES).unwrap();
-            rules.for_file(path);
+            rules.for_paths(&BTreeSet::from([path.to_owned()]));
             assert_eq!(rules.citations().into_keys().collect::<Vec<_>>(), ids);
         }
     }
+    #[test]
+    fn repeated_or_reversed_decisions_report_both_ids() {
+        for (require, avoid, message) in [
+            ("narrow before use", "unchecked casts", "duplicates"),
+            ("unchecked casts", "narrow before use", "reverses"),
+        ] {
+            for target in [".", "web/app/"] {
+                let body = RULES.replace("## Framework", &format!(
+                    "- L2 | typescript | expression | {target}\n  Require: {require}\n  Avoid: {avoid}\n  Evidence: web/app/other.ts:1-3@other\n  Check: another check\n## Framework"
+                ));
+                let error = Rules::parse(&body).err().expect("reject overlapping pair");
+                assert!(error.to_string().contains(&format!("L2 {message} L1")));
+            }
+        }
+    }
+
+    #[test]
+    fn sibling_paths_and_distinct_decisions_are_independent() {
+        let first = RULES.replace(
+            "typescript | expression | .",
+            "typescript | expression | web/app/",
+        );
+        let body = first.replace("## Framework",
+            "- L2 | typescript | expression | web/application/\n  Require: narrow before use\n  Avoid: unchecked casts\n  Evidence: web/application/page.ts:1-2@next\n  Check: check casts\n- L3 | typescript | expression | web/app/\n  Require: narrow before use\n  Avoid: implicit any\n  Evidence: web/app/page.tsx:2-4@abc\n  Check: check types\n## Framework");
+        assert!(Rules::parse(&body).is_ok());
+    }
+
     #[test]
     fn scope_and_unit_validation_is_fail_closed() {
         for (from, to) in [

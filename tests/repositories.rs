@@ -461,6 +461,7 @@ fn order_inventory_crosses_task_scope_and_reuses_only_unchanged_sources() -> Res
         "legacy_unverified"
     );
     assert!(legacy.repositories[0].order_path.is_none());
+    assert_eq!(legacy.order_actions[0]["order_ready"], false);
     fs::write(path, &rules)?;
     assert!(check().unwrap_err().to_string().contains("unsampled"));
     assert!(register("one")?.repositories[0].order_path.is_none());
@@ -500,6 +501,10 @@ fn order_inventory_crosses_task_scope_and_reuses_only_unchanged_sources() -> Res
     assert_eq!(preview["layers"]["framework"][0]["id"], "F1");
     assert!(preview["approved_revision"].is_null());
     fs::write(path, &scoped)?;
+    let current = || b.agent_workflow(&legacy.agent_id);
+    let ready = current()?;
+    assert_eq!(ready["order_actions"][0]["order_ready"], true);
+    assert_eq!(ready["order_actions"][0]["action"], "apply_approved");
     let result = resolve("src/pay/new.rs")?;
     for (layer, id) in [
         ("language", "L1"),
@@ -532,7 +537,40 @@ fn order_inventory_crosses_task_scope_and_reuses_only_unchanged_sources() -> Res
             .contains("missing order-read")
     );
     fs::write(path, &rules)?;
+    let entry = one.path.join("src/pay/entry.rs");
+    let old_reads = scan()?["reads"].as_array().unwrap().len();
+    let old_digest = first["range_sha256"].as_str().unwrap();
+    assert_eq!(old_digest.len(), 64);
+    // Emulate an existing database containing reads from before range hashing.
+    let evidence_path = scan()?["evidence"].as_str().unwrap().to_owned();
+    rusqlite::Connection::open(&evidence_path)?.execute_batch("DROP TABLE range_hashes")?;
+    fs::write(&entry, "// src/pay/entry.rs\nunrelated helper\n")?;
     commit(&one.path);
+    assert_eq!(current()?["order_actions"][0]["order_ready"], true);
+    let checked = check()?;
+    assert_eq!(checked["reused_rules"].as_array().unwrap().len(), 2);
+    assert_eq!(checked["reused_rules"][0]["range_sha256"], old_digest);
+    let reused = scan()?;
+    assert_eq!(reused["missing_groups"], 0);
+    assert_eq!(reused["files_served"], 3);
+    assert_eq!(reused["reused_samples"][0]["path"], "src/pay/entry.rs");
+    assert_eq!(reused["reads"].as_array().unwrap().len(), old_reads);
+    assert_eq!(fs::read_to_string(path)?, rules);
+    assert_eq!(resolve("src/pay/new.rs")?["matched_rules"], 2);
+    // A line inserted before the sample changes its location but not its contents.
+    fs::write(
+        &entry,
+        "// inserted\n// src/pay/entry.rs\nunrelated helper\n",
+    )?;
+    commit(&one.path);
+    assert_eq!(check()?["reused_rules"][0]["current_start"], 2);
+    assert_eq!(scan()?["reused_samples"][0]["current_end"], 2);
+    assert_eq!(fs::read_to_string(path)?, rules);
+    fs::write(&entry, "uncommitted")?;
+    commit(&one.path);
+    let stale = current()?;
+    assert_eq!(stale["order_actions"][0]["order_ready"], false);
+    assert_eq!(stale["order_actions"][0]["action"], "review_required");
     assert_eq!(scan()?["files_served"], 3);
     assert!(
         check()
@@ -541,5 +579,55 @@ fn order_inventory_crosses_task_scope_and_reuses_only_unchanged_sources() -> Res
             .contains("evidence changed")
     );
     assert_eq!(b.order_check("demo", "two", "other")?["verified_rules"], 2);
+    Ok(())
+}
+
+#[test]
+fn repo_first_assigns_one_writer_across_tasks_and_preserves_existing_drafts() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let src = d.path().join("repo");
+    source(&src);
+    let b = tracker(&d.path().join("workspace"))?;
+    let one = b.attach_repository("demo", "one", "app", Some(&src))?;
+    let path = one.order_path.unwrap();
+    assert!(!path.exists());
+    b.attach_repository("demo", "two", "alias", Some(&src))?;
+    let req = |task: &str, role: &str| RegisterAgent {
+        space: "demo".into(),
+        task: task.into(),
+        role: Some(role.into()),
+        parent_agent_id: None,
+        provider: None,
+        surface: None,
+        native_session_ref: None,
+        registration_key: uuid::Uuid::new_v4().to_string(),
+        resume_agent_id: None,
+        previous_run_key: None,
+        activity: "Plan change".into(),
+    };
+    let reviewer = b.register_agent(req("one", "reviewer"))?;
+    assert_eq!(reviewer.order_actions[0]["action"], "await_author");
+    assert!(!path.exists());
+    let mut child = req("one", "developer");
+    child.parent_agent_id = Some(reviewer.agent_id);
+    assert_eq!(
+        b.register_agent(child)?.order_actions[0]["action"],
+        "await_author"
+    );
+    let planner = b.register_agent(req("two", "planner"))?;
+    assert_eq!(planner.order_actions[0]["action"], "author_draft");
+    assert!(planner.repositories[0].order_path.is_none());
+    let original = fs::read(&path)?;
+    let other = b.register_agent(req("one", "developer"))?;
+    assert_eq!(other.order_actions[0]["action"], "coordinate");
+    assert_eq!(other.order_actions[0]["order_ready"], false);
+    assert_eq!(other.order_actions[0]["author_agent"], planner.agent_id);
+    assert_eq!(fs::read(&path)?, original);
+    fs::write(&path, "# Prior manual draft")?;
+    assert_eq!(
+        b.agent_workflow(&other.agent_id)?["order_actions"][0]["action"],
+        "preserve_existing"
+    );
+    assert_eq!(fs::read_to_string(path)?, "# Prior manual draft");
     Ok(())
 }

@@ -41,7 +41,7 @@ fn documents_an_over_budget_document_fails() {
 #[test]
 fn documents_an_append_only_section_is_capped() {
     let mut text = template("order.md");
-    for step in 0..10 {
+    for step in 0..11 {
         text.push_str(&format!("- extra observation {step}\n"));
     }
     let violations = validate("order", &text);
@@ -75,4 +75,76 @@ fn documents_a_missing_front_matter_key_is_named() {
 fn legacy_agent_front_matter_still_validates_as_legacy() {
     let errors = validate("todo", "---\ntype: todo\n---\n## Next action\n");
     assert!(errors.contains(&"missing front-matter key: status".to_owned()));
+}
+
+#[test]
+fn writing_prompts_live_in_the_documents() {
+    for name in [
+        "spec.md",
+        "plan.md",
+        "assignment.md",
+        "todo.md",
+        "memory.md",
+        "SPACE.md",
+        "task.md",
+        "amendment.md",
+        "evidence.md",
+        "findings.md",
+        "flows.md",
+        "handoff.md",
+        "space-docs/engineering/ARCHITECTURE.md",
+        "space-docs/product/PRODUCT.md",
+        "space-docs/product/DECISIONS.md",
+        "order.md",
+    ] {
+        let body = template(name);
+        assert_eq!(body.matches("<!-- Agent prompt:").count(), 1, "{name}");
+        let prompt = body
+            .split_once("<!-- Agent prompt:")
+            .unwrap()
+            .1
+            .split_once(" -->")
+            .expect("closed author instructions")
+            .0;
+        assert!(
+            prompt.contains("Review:") && prompt.contains('?'),
+            "{name}: missing review question"
+        );
+    }
+}
+
+#[test]
+fn planning_templates_require_reviewable_decisions() {
+    for (kind, heading) in [
+        ("spec", "Transitions"),
+        ("spec", "Acceptance scenarios"),
+        ("spec", "Exclusions"),
+        ("plan", "Boundaries"),
+        ("plan", "Integration and QA"),
+        ("plan", "Rollout and rollback"),
+    ] {
+        let title = format!("## {heading}");
+        let incomplete = template(&format!("{kind}.md")).replace(&title, "");
+        assert!(validate(kind, &incomplete).contains(&format!("missing heading: {title}")));
+    }
+}
+
+#[test]
+fn todo_upgrades_preserve_earlier_prompts_without_ignoring_unknown_lines() {
+    let original = "<!-- Agent prompt: Replace the example with one step per line. Use [ ] pending, [>] active (at most one), [!] blocked with reason, [x] verified. Update as each step changes. -->";
+    let old = format!("# TODO\n{original}\n- [x] verified\n");
+    assert!(validate("todo", &old).is_empty());
+    assert!(
+        !validate(
+            "todo",
+            &old.replace(original, "<!-- Agent prompt: - [ ] work -->")
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn order_reuse_example_has_the_spec_structure() {
+    let example = include_str!("../docs/ORDER-REUSE.example.md");
+    assert!(validate("spec", example).is_empty());
 }

@@ -21,7 +21,7 @@ Read [the documentation index](docs/README.md) for the handoff reading order, pr
 
 ## Run the terminal application
 
-The V1 development branch uses workspace schema 4. Before upgrading an existing workspace, back it up and stop earlier clients. Upgrade the CLI, MCP and watcher together and run `agentspaces --workspace <path> init`. Older binaries cannot open the upgraded database.
+The V1 development branch uses workspace schema 5. Before upgrading an existing workspace, back it up and stop earlier clients. Upgrade the CLI, MCP and watcher together and run `agentspaces --workspace <path> init`. Older binaries cannot open the upgraded database.
 
 Build with `cargo build --locked`. Put the resulting `agentspaces` binary on your PATH, or run it from `target/debug/`. On Windows the executable is `agentspaces.exe`.
 

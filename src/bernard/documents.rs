@@ -12,7 +12,9 @@ pub const FRONT_MATTER_KEYS: [&str; 7] = [
 ];
 
 /// Document kinds, matching the template file names.
-pub const KINDS: [&str; 10] = [
+pub const KINDS: [&str; 12] = [
+    "spec",
+    "plan",
     "order",
     "amendment",
     "task",
@@ -45,6 +47,31 @@ fn spec(kind: &str) -> Option<Spec> {
         usize,
         &'static [(&'static str, usize)],
     ) = match kind {
+        "spec" => (
+            &[
+                "Outcome",
+                "Data shapes",
+                "Transitions",
+                "Acceptance scenarios",
+                "Exclusions",
+                "Decisions and open questions",
+            ],
+            60,
+            20,
+            &[],
+        ),
+        "plan" => (
+            &[
+                "Boundaries",
+                "Slices",
+                "Risks and recovery",
+                "Integration and QA",
+                "Rollout and rollback",
+            ],
+            60,
+            20,
+            &[],
+        ),
         "order" => (
             &["Language", "Framework", "Repository", "Observations"],
             90,
@@ -324,13 +351,21 @@ pub(crate) fn agent_issues(kind: &str, text: &str, completing: bool) -> Vec<Stri
     errors
 }
 
+// Existing agents keep their original prompt across upgrades. Only skip known
+// prompt lines so a malformed or unfinished step cannot hide inside a comment.
+fn todo_prompt(line: &str) -> bool {
+    const ORIGINAL: &str = "<!-- Agent prompt: Replace the example with one step per line. Use [ ] pending, [>] active (at most one), [!] blocked with reason, [x] verified. Update as each step changes. -->";
+    line == ORIGINAL || include_str!("../../templates/todo.md").lines().nth(1) == Some(line)
+}
+
 fn check_todo(text: &str, completing: bool, errors: &mut Vec<String>) {
     let mut total = 0;
     let mut active = 0;
     let mut open = 0;
     for (index, line) in text.lines().enumerate() {
         let line = line.trim().trim_start_matches('\u{feff}');
-        if line.is_empty() || line.starts_with("# ") || line.starts_with("## ") {
+        if line.is_empty() || line.starts_with("# ") || line.starts_with("## ") || todo_prompt(line)
+        {
             continue;
         }
         total += 1;

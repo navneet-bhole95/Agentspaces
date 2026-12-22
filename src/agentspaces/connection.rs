@@ -58,6 +58,25 @@ pub(crate) fn configure(
                     "Expected an OpenCode configuration object"
                 );
             }
+            // OpenCode stops instruction discovery at the checkout's Git root.
+            // Scope the Task instructions to this launch, preserving user entries.
+            let task_file = b
+                .root()
+                .join("spaces")
+                .join(space)
+                .join("tasks")
+                .join(task)
+                .join("AGENTS.md");
+            let path = local(&task_file)?.replace('\\', "/");
+            if config["instructions"].is_null() {
+                config["instructions"] = json!([]);
+            }
+            let instructions = config["instructions"]
+                .as_array_mut()
+                .context("Expected an OpenCode instructions array")?;
+            if !instructions.iter().any(|item| item.as_str() == Some(&path)) {
+                instructions.push(json!(path));
+            }
             config["mcp"]["servers"]["agentspaces"] =
                 json!({"type":"local","command":[exe,"--workspace",ws,"mcp"],"codemode":false});
             cmd.arg("--standalone")

@@ -109,7 +109,7 @@ impl Bernard {
         ))?;
         if affected == 0 {
             return Err(BernardError::Conflict(
-                "activity version changed; read the latest Run activity before retrying",
+                "activity version changed. Call agent_workflow once and use its activity_version as expected_version if the update still applies",
             )
             .into());
         }

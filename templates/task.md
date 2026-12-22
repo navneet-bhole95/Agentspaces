@@ -9,6 +9,10 @@ links: <assignment, flows, evidence>
 ---
 
 # <Task name>
+<!-- Agent prompt: Give the owner a decision they can check in a minute. Lead with the requested change as before → after. State what stays unchanged.
+Choose the lightest flow and name the fact that justifies it. Give each criterion a stable ID, concrete input, expected output and a check capable of failing. Include an edge case when behavior changes.
+Keep quick fixes here. Link a larger spec or plan once. Label guesses as assumptions and assign unresolved choices to a person.
+Review: Could two implementations satisfy these words but disagree on a visible result? Add a distinguishing example or flag the decision before proceeding. Maximum 50 body lines. -->
 
 ## Flow
 
@@ -18,7 +22,7 @@ links: <assignment, flows, evidence>
 
 ## Objective
 
-<The outcome this Task is responsible for. Lead with the decision, then the reason.>
+<actor and action> — <current result> → <requested result>
 
 ## Scope
 
@@ -29,11 +33,11 @@ links: <assignment, flows, evidence>
 
 | Key | Criterion | Check |
 | --- | --- | --- |
-| T1 | <observable result> | <command or evidence> |
+| T1 | <input and action → observable result> | <command or evidence> |
 
 ## Repositories and guide
 
-- <Repository name and purpose, or “None — discovery Task”> — <path> — guide: <missing | in progress | ready | review needed> — <link>
+- <Repository name and purpose, or “None — discovery Task”> — <path> — Order: <action or approved revision> — <shared Order link or pending>
 
 ## Context and plan
 

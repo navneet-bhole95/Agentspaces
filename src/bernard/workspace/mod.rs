@@ -67,10 +67,50 @@ fn backfill_tasks(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Share optional document prompts without creating empty artifacts per Task.
+pub(crate) fn document_templates(root: &Path) -> Result<PathBuf> {
+    let dir = root.join("instructions").join("templates");
+    files::directory(root, &dir, true)?;
+    for (name, body) in [
+        ("SPEC.md", include_str!("../../../templates/spec.md")),
+        ("PLAN.md", include_str!("../../../templates/plan.md")),
+        (
+            "EVIDENCE.md",
+            include_str!("../../../templates/evidence.md"),
+        ),
+        (
+            "FINDINGS.md",
+            include_str!("../../../templates/findings.md"),
+        ),
+        ("FLOWS.md", include_str!("../../../templates/flows.md")),
+        ("HANDOFF.md", include_str!("../../../templates/handoff.md")),
+        (
+            "AMENDMENT.md",
+            include_str!("../../../templates/amendment.md"),
+        ),
+        (
+            "PRODUCT.md",
+            include_str!("../../../templates/space-docs/product/PRODUCT.md"),
+        ),
+        (
+            "DECISIONS.md",
+            include_str!("../../../templates/space-docs/product/DECISIONS.md"),
+        ),
+        (
+            "ARCHITECTURE.md",
+            include_str!("../../../templates/space-docs/engineering/ARCHITECTURE.md"),
+        ),
+    ] {
+        files::write_new(root, &dir.join(name), body.as_bytes())?;
+    }
+    Ok(dir)
+}
+
 pub(crate) fn initialize(root: &Path) -> Result<()> {
     for name in ["instructions", "spaces", "skills", "learnings", "orders"] {
         files::directory(root, &root.join(name), true)?;
     }
+    document_templates(root)?;
     backfill_tasks(root)?;
     // One copy per workspace. No generated files in attached repositories.
     entry(

@@ -63,6 +63,16 @@ impl Bernard {
         Ok(agent)
     }
 
+    pub fn workflow_for_run(&self, run_id: &str, key: &str) -> Result<serde_json::Value> {
+        let row = self.graph_agent(run_id, key)?;
+        let workflow = self.agent_workflow(&row.agent_id)?;
+        ensure!(
+            workflow["run_id"] == run_id,
+            "Run changed while loading workflow"
+        );
+        Ok(workflow)
+    }
+
     pub fn graph_for_run(
         &self,
         run: &str,
@@ -306,6 +316,8 @@ impl Bernard {
             registration.activity_version = agents::publish_ready(&transaction, &run)?;
             store::commit(transaction)?;
         }
+        self.start_baseline(&registration)?;
+        self.route_orders(&mut registration)?;
         Ok(registration)
     }
 
@@ -376,7 +388,7 @@ impl Bernard {
             files::ordinary_file(self.root(), path, false)?;
         }
         let pact_text = inline_pact(&pact_path)?;
-        let mut repositories = self.task_repositories(&space.id, &task.id)?;
+        let repositories = self.task_repositories(&space.id, &task.id)?;
         // Never direct a client to read a draft. task repos exposes authoring destinations.
         let order_candidate = space_path.join("ORDER.md");
         let order_path = if repositories.is_empty()
@@ -386,12 +398,6 @@ impl Bernard {
         } else {
             None
         };
-        for repo in &mut repositories {
-            self.prepare_order(repo);
-            if repo.approved_revision.is_none() {
-                repo.order_path = None;
-            }
-        }
         for ancestor in ancestors {
             let path = agents.join(agent_component(&ancestor)?);
             files::directory(self.root(), &path, false)?;
@@ -420,6 +426,7 @@ impl Bernard {
         let document_issues = super::documents::issues(self.root(), &agent_path)?;
         Ok(Registration {
             document_issues,
+            order_actions: Vec::new(),
             repositories,
             agent_id: agent.id.clone(),
             run_id: run.id.clone(),
@@ -450,6 +457,7 @@ impl Bernard {
             workflow_path,
             qa_path,
             docs_path,
+            templates_path: crate::workspace::document_templates(self.root())?,
             order_path,
         })
     }

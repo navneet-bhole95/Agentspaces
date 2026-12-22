@@ -23,6 +23,22 @@ const PROJECTION: &str = "SELECT a.id, a.task_id, s.slug, t.slug, r.agent_id, a.
     JOIN tasks t ON t.id = a.task_id
     JOIN spaces s ON s.id = t.space_id";
 
+/// Keep workflow feedback bounded and limited to this Run, never the owner inbox.
+pub(crate) fn pending_for_run(
+    connection: &Connection,
+    run_id: &str,
+) -> Result<Vec<serde_json::Value>> {
+    let mut stmt = connection.prepare(
+        "SELECT id, substr(scope,1,160) FROM approvals
+         WHERE requester_run_id = ?1 AND resolved_at IS NULL
+         ORDER BY created_at, id LIMIT 5",
+    )?;
+    let rows = stmt.query_map([run_id], |row| {
+        Ok(serde_json::json!({"id":row.get::<_,String>(0)?, "scope_preview":row.get::<_,String>(1)?}))
+    })?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
 pub(crate) fn request_for_key(
     connection: &Connection,
     run_id: &str,

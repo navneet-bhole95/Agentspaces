@@ -9,8 +9,10 @@ links: <task or finding>
 ---
 
 # Evidence: <check name>
-
-One check, one record. Command and result are copied exactly; interpretation stays out.
+<!-- Agent prompt: Let another person repeat one check on the exact revision. Start with the criterion, fixture and expected observable result before giving the actual result.
+Give the working directory and command or exact user actions. Use real values. For QA exercise the running product. If setup failed, record BLOCKED and the missing prerequisite.
+Quote only the decisive output. Link a safe artifact or test. Redact credentials and personal data. Keep untested paths explicit.
+Review: Would the recorded observation distinguish a working result from a broken one? A passing suite alone cannot prove a user journey. Maximum 24 body lines. -->
 
 ## Command
 
@@ -25,7 +27,9 @@ One check, one record. Command and result are copied exactly; interpretation sta
 ## Result
 
 ```text
-<paste the relevant output; keep the pass or fail line>
+Expected: <criterion and expected observation>
+Observed: <decisive output or actual observation>
+Verdict: <PASS | FAIL | BLOCKED>
 ```
 
 ## Gap

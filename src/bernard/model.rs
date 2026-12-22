@@ -85,6 +85,7 @@ pub struct Repository {
 #[derive(Debug, Clone, Serialize)]
 pub struct Registration {
     pub document_issues: Vec<String>,
+    pub order_actions: Vec<serde_json::Value>,
     pub repositories: Vec<Repository>,
     pub agent_id: String,
     pub run_id: String,
@@ -116,6 +117,7 @@ pub struct Registration {
     pub workflow_path: PathBuf,
     pub qa_path: PathBuf,
     pub docs_path: PathBuf,
+    pub templates_path: PathBuf,
     /// Legacy approved Space guidance for repo-free Tasks only.
     pub order_path: Option<PathBuf>,
 }

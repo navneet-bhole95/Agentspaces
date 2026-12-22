@@ -11,11 +11,45 @@ impl Bernard {
         self.require_documents(&conn, &row)
     }
 
+    pub fn agent_workflow(&self, id: &str) -> Result<serde_json::Value> {
+        let conn = store::connect(self.root())?;
+        let row = store::overview::inspect_agent(&conn, id)?.context("Agent not found")?;
+        let dir = self.note_dir(&conn, &row)?;
+        let mut issues = issues(self.root(), &dir)?;
+        let state = self.work_state(&conn, &row, &dir)?;
+        issues.extend(state.issues.clone());
+        let actions =
+            self.current_actions(&row.space_slug, &row.task_slug, &row.agent_id, &state.paths)?;
+        let pending = store::approvals::pending_for_run(&conn, &row.run_id)?;
+        Ok(serde_json::json!({
+            "agent_id":row.agent_id, "run_id":row.run_id,
+            "activity_version":row.activity_version,
+            "pending_approvals":pending,
+            "document_issues":issues,"declared_paths":state.paths,
+            "changed_paths":state.changed,"order_actions":actions
+        }))
+    }
+
     pub(super) fn require_documents(
         &self,
         conn: &rusqlite::Connection,
         row: &AgentRow,
     ) -> Result<()> {
+        let dir = self.note_dir(conn, row)?;
+        let mut problems = issues(self.root(), &dir)?;
+        let state = self.work_state(conn, row, &dir)?;
+        problems.extend(state.issues.clone());
+        if !problems.is_empty() {
+            return Err(BernardError::IncompleteDocuments(problems.join(" | ")).into());
+        }
+        self.check_assigned_orders(row, &state.paths, &state.changed)
+    }
+
+    pub(super) fn note_dir(
+        &self,
+        conn: &rusqlite::Connection,
+        row: &AgentRow,
+    ) -> Result<std::path::PathBuf> {
         validate_slug(&row.space_slug)?;
         validate_slug(&row.task_slug)?;
         let agent = store::agents::agent(conn, &row.agent_id)?;
@@ -29,11 +63,7 @@ impl Bernard {
         for parent in store::agents::ancestor_ids(conn, &agent)? {
             dir = dir.join(agent_component(&parent)?).join("subagents");
         }
-        let problems = issues(self.root(), &dir.join(agent_component(&row.agent_id)?))?;
-        if !problems.is_empty() {
-            return Err(BernardError::IncompleteDocuments(problems.join(" | ")).into());
-        }
-        Ok(())
+        Ok(dir.join(agent_component(&row.agent_id)?))
     }
 }
 

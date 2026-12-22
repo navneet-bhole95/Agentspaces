@@ -273,6 +273,7 @@ impl Bernard {
             "INSERT INTO task_repositories(task_id,name,repo_key,attached_at) VALUES(?1,?2,?3,?4)",
             params![task.id, name, key, now()?],
         ))?;
+        super::checkpoints::attach_baseline(&tx, &task.id, &repo)?;
         std::fs::rename(&clone, &path).context("Move completed clone to the Task checkout")?;
         if let Err(error) = store::commit(tx) {
             std::fs::rename(&path, &clone)
@@ -281,7 +282,7 @@ impl Bernard {
         }
         repo.path = path;
         self.index_attached(&repo);
-        self.prepare_order(&mut repo);
+        self.attach_order(&task.id, &mut repo);
         Ok(repo)
     }
 
@@ -380,10 +381,11 @@ impl Bernard {
             );
         } else {
             tx.execute("INSERT INTO task_repositories(task_id,name,repo_key,attached_at) VALUES(?1,?2,?3,?4)",params![task.id,name,repo_key,now()?])?;
+            super::checkpoints::attach_baseline(&tx, &task.id, &repo)?;
         }
         store::commit(tx)?;
         self.index_attached(&repo);
-        self.prepare_order(&mut repo);
+        self.attach_order(&task.id, &mut repo);
         Ok(repo)
     }
 

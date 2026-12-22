@@ -199,6 +199,8 @@ enum AgentCommand {
         #[arg(last = true)]
         args: Vec<String>,
     },
+    /// Refresh assigned Order steps and agent note requirements.
+    Workflow { id: String },
     /// Validate the three agent files without changing Run state.
     Check { id: String },
     /// Record owner-verified completion when the client could not report its final state.
@@ -644,6 +646,9 @@ impl Cli {
                 tracker.link_session(&id, &session)?;
                 print_json(&tracker.capture_sync(&id, None)?)
             }
+            Some(Command::Agent {
+                command: AgentCommand::Workflow { id },
+            }) => print_json(&tracker.agent_workflow(&id)?),
             Some(Command::Agent {
                 command: AgentCommand::Check { id },
             }) => {

@@ -2,7 +2,7 @@
 
 **Create a Task in AgentSpaces first. Then open your usual coding client in the checkout where you want the changes.** Talk to the agent in that client. Use AgentSpaces to see who is working, inspect their notes and record decisions.
 
-This guide covers the V1 development build with `task attach`. Examples use Windows PowerShell. [First time here? Set up the workspace and one client](#one-time-setup). To upgrade a prior workspace, back it up, close old clients, upgrade all binaries together and run `init` with its existing path. The new database schema is version 4.
+This guide covers the V1 development build with `task attach`. Examples use Windows PowerShell. [First time here? Set up the workspace and one client](#one-time-setup). To upgrade a prior workspace, back it up, close old clients, upgrade all binaries together and run `init` with its existing path. Version 5 adds per-Run Git baselines for scope checks. Agents maintain notes using AGENTS.md and CLAUDE.md. Bernard checks required fields at completion without tracking edit history. Re-register active Runs after upgrading. Keep the backup for use with the older binary.
 
 ## A normal workday
 
@@ -53,9 +53,13 @@ Join-Path $ws 'instructions\PACT.md'
 
 To clone committed HEAD from a local checkout use `agentspaces task attach helpdesk hd-42 app --from $repo`. Already have a checkout at `$task\repos\app`? Omit `--from $repo` to register it in place. Repeat with another name for a second repo. Use `--repo` when opening or resuming in a multi-repo Task. A local clone has the local source as its origin. Inspect remotes before pushing. Update the brief with the actual checkout path.
 
-Confirm project-local client settings in the new checkout. Open the client there, or run `& $exe --workspace $ws task open helpdesk hd-42 --repo app --client codex` (also accepts `claude` or `opencode`). This passes the workspace, Space and Task through environment variables. The client still needs MCP and must register. Substitute the two printed paths in this first message.
+**Managed start** — Run `& $exe --workspace $ws task open helpdesk hd-42 --repo app --client codex`. Substitute `claude` or `opencode` as needed. AgentSpaces supplies the checkout, Task identity and Bernard connection for this process. The agent still has to call `register_agent`. On exit, AgentSpaces checks for a registration tied to this launch. A missing check-in fails the command even if a previous session registered successfully. This check cannot prevent edits through the native client or undo them.
 
-> Work in AgentSpaces Space `helpdesk`, Task `hd-42`. Read the workspace PACT at [path] and the Task brief at [path]. Register through AgentSpaces MCP as the developer, including your provider and native session ID if available. Write your assignment and TODO using the returned paths. Before editing code, tell me the checkout and branch, your understanding of T1 and T2, and any decision you need from me. Stop if registration fails.
+**Direct start** — Opening the checkout in an existing editor or running a client yourself skips the launcher. Configure persistent MCP access first and confirm the workspace path. Some clients only read files inside the Git root. Give them the Task's AGENTS.md path explicitly. Verify the agent appears in `overview` before letting it edit. If the tool is unavailable, reopen with a managed start.
+
+> Register through AgentSpaces MCP for Space `helpdesk`, Task `hd-42` first. Use your real provider and native session ID if available. Stop on failure or ask me which identity to resume if prompted. Read the full workspace PACT, applicable instructions and Task brief. Follow the prompts in the raw Markdown at the returned paths. Confirm the checkout, branch, scope and acceptance checks. Follow the returned Order action before editing.
+
+Follow the [development flow](../instructions/WORKFLOW.md) for every change. Resolve Order readiness after registration or repository attachment, before dependent design or code. Check approved rules against both planned paths and the final diff. Repo-free discovery skips this step until attachment.
 
 Open another terminal with the same `$exe` and `$ws`. Check the handoff.
 
@@ -129,7 +133,7 @@ $ws = Join-Path $HOME 'AgentSpaces'
 & $exe --workspace $ws space create helpdesk --title 'Helpdesk'
 ```
 
-3. For a session-only connection, add `--connect` to `task open --client <client>`, `agent resume` or `agent takeover`. This supplies MCP settings and Claude hooks for that process. See [the quick start](../QUICKSTART.md). Skip persistent setup if using session-only configuration.
+3. AgentSpaces supplies a session-only connection automatically for `task open --client <client>`, `agent resume` or `agent takeover`. This supplies MCP settings and Claude hooks for that process. See [the quick start](../QUICKSTART.md). Skip persistent setup if using session-only configuration.
 
 For a persistent connection, connect one client. MCP is the local connection that lets the agent register with Bernard. Run the relevant setup from the repository. If a server named agentspaces already exists, check its paths before adding another.
 

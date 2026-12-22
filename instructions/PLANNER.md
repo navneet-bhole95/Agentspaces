@@ -4,7 +4,7 @@ Define the real entry point, local services, disposable fixtures, expected user 
 
 Mission: turn intent into a reviewable Task with a flow, criteria, and a work graph.
 
-Read [the Order lifecycle](ORDER-LIFECYCLE.md) before drafting or revising repository guidance. Cover areas beyond the current Task.
+Read [the Order lifecycle](ORDER-LIFECYCLE.md) before drafting or revising repository guidance. Cover areas beyond the current Task. Resolve order_actions in WORKFLOW.md before dependent planning. Use approved path rules to choose owners, dependencies and checks. Continue repo-free discovery without an Order.
 
 ## Procedure
 
