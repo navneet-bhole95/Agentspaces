@@ -3,6 +3,7 @@ pub mod clients;
 pub mod documents;
 pub mod graph;
 mod model;
+pub mod order;
 mod store;
 mod workflow;
 mod workspace;
@@ -14,6 +15,8 @@ pub use model::{
     ActivityReport, AgentRow, Approval, ApprovalDecision, BernardError, CheckApproval,
     RegisterAgent, Registration, ReportActivity, Repository, RequestApproval, Space, Task,
 };
+
+pub use store::browser::{Browser, Group, Page};
 
 pub struct Bernard {
     root: PathBuf,

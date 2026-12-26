@@ -1,45 +1,8 @@
----
-id: assignment-<task>-<agent>
-type: assignment
-owner: <agent-id>
-created: <YYYY-MM-DD>
-revision: 1
-status: draft
-links: <task, order, acceptance keys>
----
+# Assignment
+<!-- Agent prompt: Give the owner three fields they can correct before edits. Trace the requested change through callers and tests. Add one Path: repo relative/file line per affected file below Check. Update when scope changes. Omit paths for repo-free discovery. Outcome gives the user action and visible change. Begin Scope with Quick, Bounded, Feature or Epic followed by a comma, the reason, owned path and one exclusion. Check gives a concrete input â†’ expected result, including what must stay unchanged. Replace vague verbs like improve with an observable difference. Review: Could the owner reject a wrong interpretation from these lines alone? Update on scope changes. Limit 40 lines. -->
 
-# Assignment: <task>
+Outcome: <actor and action â†’ visible result>
 
-Read the linked documents; this file is the compact instruction set, not a copy.
+Scope: <flow and why, owned path, exclusion>
 
-## Outcome
-
-<One sentence: the result this agent must produce.>
-
-## In scope
-
-- <Concrete work this agent owns>
-
-## Out of scope
-
-- <Work another agent or document owns>
-
-## Acceptance checks
-
-- [ ] `T1` — <criterion key and the exact command or evidence that proves it>
-
-## Governing decisions
-
-- <Decision key> — <link, revision, and the constraint it imposes>
-
-## Assumptions and open questions
-
-- <Assumption or question, owner, and the date it must be answered; or "None">
-
-## Read-back
-
-- Constraint that most changes the implementation: <one>
-- Constraint that most changes the implementation: <two>
-- Constraint that most changes the implementation: <three>
-- Prohibition: <the one thing this agent must not do>
-- Evidence to produce: <command and output, screenshot, or link>
+Check: <given input â†’ expected result and preserved behavior>

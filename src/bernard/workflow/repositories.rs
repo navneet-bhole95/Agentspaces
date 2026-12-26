@@ -19,7 +19,7 @@ fn client_path(p: &Path) -> PathBuf {
     p.to_path_buf()
 }
 
-fn git(dir: &Path) -> Command {
+pub(crate) fn git(dir: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.current_dir(dir)
         .env_remove("GIT_DIR")
@@ -202,6 +202,7 @@ impl Bernard {
             path: client_path(&path),
             order_path: Some(client_path(&file)),
             approved_revision: revision,
+            order_review: None,
         })
     }
 
@@ -272,6 +273,7 @@ impl Bernard {
             "INSERT INTO task_repositories(task_id,name,repo_key,attached_at) VALUES(?1,?2,?3,?4)",
             params![task.id, name, key, now()?],
         ))?;
+        super::checkpoints::attach_baseline(&tx, &task.id, &repo)?;
         std::fs::rename(&clone, &path).context("Move completed clone to the Task checkout")?;
         if let Err(error) = store::commit(tx) {
             std::fs::rename(&path, &clone)
@@ -279,6 +281,7 @@ impl Bernard {
             return Err(error);
         }
         repo.path = path;
+        self.attach_order(&task.id, &mut repo);
         Ok(repo)
     }
 
@@ -360,7 +363,7 @@ impl Bernard {
         files::directory(self.root(), &path, false)?;
         let path = client_path(&path);
         let repo_key = identity(&path)?;
-        let repo = self.repository(name.into(), repo_key.clone(), path)?;
+        let mut repo = self.repository(name.into(), repo_key.clone(), path)?;
         let tx = store::write(&mut conn)?;
         let existing: Option<(String, String)> = {
             let mut q=tx.prepare("SELECT name,repo_key FROM task_repositories WHERE task_id=?1 AND (name=?2 OR repo_key=?3)")?;
@@ -377,8 +380,10 @@ impl Bernard {
             );
         } else {
             tx.execute("INSERT INTO task_repositories(task_id,name,repo_key,attached_at) VALUES(?1,?2,?3,?4)",params![task.id,name,repo_key,now()?])?;
+            super::checkpoints::attach_baseline(&tx, &task.id, &repo)?;
         }
         store::commit(tx)?;
+        self.attach_order(&task.id, &mut repo);
         Ok(repo)
     }
 

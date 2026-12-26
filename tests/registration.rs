@@ -36,6 +36,21 @@ fn input(key: &str) -> RegisterAgent {
 }
 
 #[test]
+fn reconnect_with_same_key_and_identity_reuses_first_run() -> Result<()> {
+    let (_directory, tracker) = fixture()?;
+    let key = Uuid::new_v4().to_string();
+    let original = tracker.register_agent(input(&key))?;
+    let mut retry = input(&key);
+    retry.resume_agent_id = Some(original.agent_id.clone());
+    let resumed = tracker.register_agent(retry.clone())?;
+    assert_eq!(resumed.run_id, original.run_id);
+    assert_eq!(resumed.agent_id, original.agent_id);
+    retry.resume_agent_id = Some(Uuid::new_v4().to_string());
+    assert!(tracker.register_agent(retry).is_err());
+    Ok(())
+}
+
+#[test]
 fn archive_leaves_the_overview_and_keeps_history() -> Result<()> {
     let (directory, tracker) = fixture()?;
     let key = Uuid::new_v4().to_string();
@@ -184,7 +199,7 @@ fn explicit_init_and_repeat_registration_preserve_agent_files() -> Result<()> {
         &registration.todo_path,
         &registration.memory_path,
     ] {
-        assert_eq!(fs::metadata(path)?.len(), 0);
+        assert!(fs::read_to_string(path)?.starts_with("# "));
         fs::write(path, "Agent-authored notes")?;
     }
     let reopened = Bernard::open(directory.path())?;
@@ -211,6 +226,43 @@ fn explicit_init_and_repeat_registration_preserve_agent_files() -> Result<()> {
             .windows(key.len())
             .any(|window| window == key.as_bytes())
     );
+    Ok(())
+}
+
+#[test]
+fn workspace_entry_rules_survive_repeat_init_and_missing_files_are_restored() -> Result<()> {
+    let (dir, _) = fixture()?;
+    let root = dir.path();
+    let agents = root.join("AGENTS.md");
+    let claude = root.join("CLAUDE.md");
+    let guide = fs::read_to_string(&agents)?;
+    for term in [
+        "AGENTSPACES_TASK",
+        "TASK.md",
+        "register_agent",
+        "ASSIGNMENT.md",
+        "TODO.md",
+        "MEMORY.md",
+    ] {
+        assert!(guide.contains(term), "missing {term}");
+    }
+    assert_eq!(
+        fs::read_to_string(&claude)?.trim(),
+        include_str!("../templates/claude-entry.md").trim()
+    );
+    fs::write(&agents, b"custom agent instructions")?;
+    fs::remove_file(&claude)?;
+    Bernard::init(root)?;
+    assert_eq!(fs::read(&agents)?, b"custom agent instructions");
+    assert_eq!(
+        fs::read_to_string(&claude)?.trim(),
+        include_str!("../templates/claude-entry.md").trim()
+    );
+    fs::write(&claude, b"custom Claude instructions")?;
+    fs::remove_file(&agents)?;
+    Bernard::init(root)?;
+    assert_eq!(fs::read_to_string(agents)?, guide);
+    assert_eq!(fs::read(claude)?, b"custom Claude instructions");
     Ok(())
 }
 
@@ -378,6 +430,11 @@ fn explicit_resume_requires_prior_authority_and_old_retries_keep_their_run() -> 
     resume.previous_run_key = Some(previous_key.clone());
     let resumed = tracker.register_agent(resume.clone())?;
     assert_eq!(resumed.agent_id, original.agent_id);
+    assert_eq!(resumed.task_brief_path, original.task_path.join("TASK.md"));
+    assert_eq!(
+        resumed.space_brief_path,
+        original.space_path.join("SPACE.md")
+    );
     assert_ne!(resumed.run_id, original.run_id);
     assert_eq!(fs::read_to_string(resumed.memory_path)?, "Keep across Runs");
     resume.previous_run_key = None;
@@ -541,6 +598,16 @@ fn reviewer_handoff_keeps_parent_and_explicit_completion() -> Result<()> {
     );
     assert!(reviewer.role_path.ends_with("REVIEWER.md"));
     assert!(b.archive_agent(&parent.agent_id, true).is_err());
+    assert!(b.finish_agent(&reviewer.agent_id, "Premature").is_err());
+    fs::write(
+        &reviewer.assignment_path,
+        "Outcome: review\nScope: login\nCheck: reproduce",
+    )?;
+    fs::write(&reviewer.todo_path, "- [x] verify login")?;
+    fs::write(
+        &reviewer.memory_path,
+        "Evidence: login reproduced\nNext: none",
+    )?;
     b.finish_agent(&reviewer.agent_id, "Verified reproduction and regression")?;
     assert_eq!(
         b.inspect_agent(&reviewer.agent_id)?.unwrap().status,
@@ -569,4 +636,52 @@ fn qa_guidance_reaches_existing_workspaces_and_preserves_owner_edits() -> Result
     let again = tracker.register_agent(req)?;
     assert_eq!(fs::read_to_string(again.qa_path)?, "Owner QA procedure");
     Ok(())
+}
+
+#[test]
+fn handoff_requires_real_fields_and_a_closed_checklist() -> Result<()> {
+    let (_dir, b) = fixture()?;
+    let key = Uuid::new_v4().to_string();
+    let r = b.register_agent(input(&key))?;
+    assert!(!r.document_issues.is_empty());
+    let id = &r.agent_id[..8];
+    for invalid in [
+        "",
+        "- [x] <next step>",
+        "- [!] missing input",
+        "- [ ] fix",
+        "- [x] done\n- [z] bad",
+        "- [>] first\n- [>] second",
+    ] {
+        fs::write(&r.todo_path, invalid)?;
+        let issues = b.check_documents(id).unwrap_err().to_string();
+        assert!(
+            issues.contains("TODO.md")
+                && issues.contains("ASSIGNMENT.md")
+                && issues.contains("MEMORY.md")
+        );
+        if invalid.contains("second") {
+            assert!(issues.contains("multiple active"));
+        }
+    }
+    fs::write(&r.todo_path, "# TODO\r\n- [x] verified\r\n")?;
+    fs::write(
+        &r.assignment_path,
+        "Outcome: Fix label\nScope: menu only\nCheck: open menu",
+    )?;
+    fs::write(&r.memory_path, "Evidence: none\nNext: none")?;
+    assert!(b.check_documents(id).is_err());
+    fs::write(
+        &r.memory_path,
+        "Evidence: checked menu\nNext: none\nNext: verify",
+    )?;
+    assert!(b.check_documents(id).is_err());
+    fs::write(
+        &r.memory_path,
+        "Evidence: checked menu\nNext: none\n".to_owned() + &"a\n".repeat(79),
+    )?;
+    assert!(b.check_documents(id).is_err());
+    fs::write(&r.memory_path, "Evidence: checked menu\nNext: none")?;
+    assert!(b.register_agent(input(&key))?.document_issues.is_empty());
+    b.check_documents(id)
 }

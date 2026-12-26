@@ -15,7 +15,7 @@ pub struct Cli {
     /// Local workspace directory.
     #[arg(long, global = true, value_name = "PATH")]
     workspace: Option<PathBuf>,
-    /// Supply session-only MCP configuration when launching a native client.
+    /// Compatibility flag. Managed clients now always connect to Bernard.
     #[arg(long, global = true)]
     connect: bool,
     #[command(subcommand)]
@@ -122,6 +122,39 @@ enum TaskCommand {
         #[arg(long)]
         discovery: bool,
     },
+    /// Inventory committed files and list gaps in Order evidence.
+    OrderScan {
+        space: String,
+        task: String,
+        repository: String,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+    },
+    /// Return numbered committed source lines and record which range was served.
+    OrderRead {
+        space: String,
+        task: String,
+        repository: String,
+        citation: String,
+        #[arg(long)]
+        agent: Option<String>,
+    },
+    /// Verify coverage and check every layered Order rule against recorded source.
+    OrderCheck {
+        space: String,
+        task: String,
+        repository: String,
+    },
+    /// Resolve all three Order layers for an existing or planned repository-relative file.
+    OrderFor {
+        space: String,
+        task: String,
+        repository: String,
+        file: String,
+        /// Allow the author to preview unapproved rules.
+        #[arg(long)]
+        draft: bool,
+    },
     /// Calculate a handoff from a JSON file with previous and current Task graphs.
     GraphHandoff { graph: PathBuf },
 }
@@ -140,6 +173,10 @@ enum AgentCommand {
         #[arg(last = true)]
         args: Vec<String>,
     },
+    /// Refresh assigned Order steps and agent note requirements.
+    Workflow { id: String },
+    /// Validate the three agent files without changing Run state.
+    Check { id: String },
     /// Record owner-verified completion when the client could not report its final state.
     Finish {
         id: String,
@@ -333,6 +370,49 @@ impl Cli {
                     },
             }) => print_json(&tracker.detach_repository(&space, &task, &name, delete, force)?),
             Some(Command::Task {
+                command:
+                    TaskCommand::OrderScan {
+                        space,
+                        task,
+                        repository,
+                        offset,
+                    },
+            }) => print_json(&tracker.order_scan(&space, &task, &repository, offset)?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderRead {
+                        space,
+                        task,
+                        repository,
+                        citation,
+                        agent,
+                    },
+            }) => print_json(&tracker.order_read(
+                &space,
+                &task,
+                &repository,
+                &citation,
+                agent.as_deref(),
+            )?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderCheck {
+                        space,
+                        task,
+                        repository,
+                    },
+            }) => print_json(&tracker.order_check(&space, &task, &repository)?),
+            Some(Command::Task {
+                command:
+                    TaskCommand::OrderFor {
+                        space,
+                        task,
+                        repository,
+                        file,
+                        draft,
+                    },
+            }) => print_json(&tracker.order_for(&space, &task, &repository, &file, draft)?),
+            Some(Command::Task {
                 command: TaskCommand::Repos { space, task },
             }) => print_json(&tracker.task_repositories(&space, &task)?),
             Some(Command::Task {
@@ -352,15 +432,7 @@ impl Cli {
                     let mut command =
                         std::process::Command::new(bernard::clients::executable(&client));
                     command.current_dir(&path);
-                    if self.connect {
-                        crate::connection::configure(
-                            &mut command,
-                            &client,
-                            &tracker,
-                            &space,
-                            &task,
-                        )?;
-                    }
+                    crate::connection::configure(&mut command, &client, &tracker, &space, &task)?;
                     command.args(args);
                     launch(&tracker, &mut command, &space, &task, None)?;
                 } else {
@@ -507,6 +579,16 @@ impl Cli {
                 print_json(&tracker.capture_sync(&id, None)?)
             }
             Some(Command::Agent {
+                command: AgentCommand::Workflow { id },
+            }) => print_json(&tracker.agent_workflow(&id)?),
+            Some(Command::Agent {
+                command: AgentCommand::Check { id },
+            }) => {
+                tracker.check_documents(&id)?;
+                println!("Agent documents ready for completion");
+                Ok(())
+            }
+            Some(Command::Agent {
                 command: AgentCommand::Finish { id, summary },
             }) => print_json(&tracker.finish_agent(&id, &summary)?),
             Some(Command::Agent {
@@ -530,15 +612,13 @@ impl Cli {
                             .join(&row.task_slug)
                     });
                 let mut command = std::process::Command::new(bernard::clients::executable(&client));
-                if self.connect {
-                    crate::connection::configure(
-                        &mut command,
-                        &client,
-                        &tracker,
-                        &row.space_slug,
-                        &row.task_slug,
-                    )?;
-                }
+                crate::connection::configure(
+                    &mut command,
+                    &client,
+                    &tracker,
+                    &row.space_slug,
+                    &row.task_slug,
+                )?;
                 let grant = tracker.issue_takeover(&row.agent_id, &client)?;
                 command
                     .current_dir(path)
@@ -603,15 +683,13 @@ impl Cli {
                         .env("AGENTSPACES_SPACE", &row.space_slug)
                         .env("AGENTSPACES_TASK", &row.task_slug);
                 }
-                if self.connect {
-                    crate::connection::configure(
-                        &mut command,
-                        client,
-                        &tracker,
-                        &row.space_slug,
-                        &row.task_slug,
-                    )?;
-                }
+                crate::connection::configure(
+                    &mut command,
+                    client,
+                    &tracker,
+                    &row.space_slug,
+                    &row.task_slug,
+                )?;
                 command.args([flag, &session]);
                 launch(
                     &tracker,
@@ -687,59 +765,32 @@ fn launch(
     task: &str,
     resume: Option<&str>,
 ) -> Result<()> {
-    let before: std::collections::HashSet<_> =
-        tracker.overview()?.into_iter().map(|r| r.run_id).collect();
+    let receipt = crate::connection::Checkin::begin(command, tracker, resume)?;
     command
         .env("AGENTSPACES_WORKSPACE", tracker.root())
         .env("AGENTSPACES_SPACE", space)
         .env("AGENTSPACES_TASK", task)
         .env_remove("CODEX_THREAD_ID")
         .env_remove("AGENTSPACES_LAUNCH");
-    let client = command
-        .get_program()
-        .to_string_lossy()
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("")
-        .trim_end_matches(".exe")
-        .to_owned();
     let status =
         crate::connection::run(command, tracker).context("Could not launch the native client")?;
-    let mut seen = false;
-    for row in tracker.overview()? {
-        if row.space_slug != space
-            || row.task_slug != task
-            || row
-                .provider
-                .as_deref()
-                .is_some_and(|p| p != client && !(client == "claude" && p == "claude-code"))
-            || (before.contains(&row.run_id) && resume != Some(&row.agent_id))
-        {
-            continue;
-        }
-        seen = true;
-        let short = &row.agent_id[..8];
-        match tracker.capture_sync(&row.agent_id, None) {
-            Ok(c) => eprintln!(
-                "Agent {short} · {} · capture {} ({} messages)",
-                row.status, c.status, c.messages
-            ),
-            Err(e) => {
-                eprintln!("Agent {short} capture incomplete: {e}. Check capture status {short}")
-            }
-        }
-        if row.status != "completed" {
-            eprintln!(
-                "No verified completion for {short}. Review the work before using agent finish {short} --summary <text>"
-            );
+    anyhow::ensure!(status.success(), "Client exited with {status}");
+    let row = receipt.verify(tracker, space, task, resume)?;
+    let short = &row.agent_id[..8];
+    match tracker.capture_sync(&row.agent_id, None) {
+        Ok(c) => eprintln!(
+            "Agent {short} Â· {} Â· capture {} ({} messages)",
+            row.status, c.status, c.messages
+        ),
+        Err(e) => {
+            eprintln!("Agent {short} capture incomplete: {e}. Check capture status {short}")
         }
     }
-    if !seen {
+    if row.status != "completed" {
         eprintln!(
-            "No new registration observed. Verify MCP and the selected Task before relying on capture."
+            "No verified completion for {short}. Review the work before using agent finish {short} --summary <text>"
         );
     }
-    anyhow::ensure!(status.success(), "Client exited with {status}");
     Ok(())
 }
 

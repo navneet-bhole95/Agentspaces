@@ -10,12 +10,15 @@ For terminal UI changes, compare the running app with the agreed design in `desi
 
 For an AgentSpaces-managed checkout, derive the Space and Task from the
 `<workspace>/spaces/<space>/tasks/<task>/repos/<repo>` path. Confirm they match
-the active client context and read the Task brief two levels above the checkout.
-If outside such a checkout, do not infer an AgentSpaces registration from this file.
-Read the workspace's `instructions/PACT.md` and linked workflow before Task work.
-Use the configured AgentSpaces MCP server to register with the selected Space and Task.
-Generate a fresh random registration key and keep it out of files, transcripts and messages.
-Write Assignment, TODO and Memory at the paths returned by Bernard.
-Pass the Space, Task and your Agent ID to native children so they can register themselves.
-Report meaningful phase boundaries and blockers. A completed Run still needs verification of its work.
-Read `docs/USING_AGENTSPACES.md` for the current workflow. Graph and learning features are deferred for V1.
+the active client context. Outside an AgentSpaces Task, skip this section.
+For managed work, follow the Task's `../../AGENTS.md` from this checkout.
+Confirm the Task, then call Bernard's MCP `register_agent` before Task work.
+Read the entire workspace PACT.md at `pact_path` and the returned workflow,
+role, documentation rules, Space and Task briefs and your three existing notes.
+Apply the relevant boundary, flow and check in ASSIGNMENT.md before editing.
+Repeat on resume or compaction, reusing your Run key privately.
+Keep TODO.md and MEMORY.md current. Check all three files before pausing,
+delegating or reporting completion. Give children the Space, Task and parent
+Agent ID. Keep credentials out of files and messages. Report meaningful blockers
+and outcomes to Bernard. A completed Run still needs verification.
+Read `docs/USING_AGENTSPACES.md` for the current workflow.

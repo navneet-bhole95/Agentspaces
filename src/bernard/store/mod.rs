@@ -1,5 +1,6 @@
 pub(crate) mod agents;
 pub(crate) mod approvals;
+pub(crate) mod browser;
 mod migrations;
 pub(crate) mod overview;
 
@@ -39,6 +40,9 @@ pub(crate) fn initialize(root: &Path) -> Result<()> {
     }
     if current_version < 4 {
         transaction.execute_batch(migrations::REPOSITORIES)?;
+    }
+    if current_version < 5 {
+        transaction.execute_batch(migrations::CHECKPOINTS)?;
     }
     transaction.pragma_update(None, "user_version", migrations::VERSION)?;
     commit(transaction)

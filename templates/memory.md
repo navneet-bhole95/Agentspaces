@@ -1,34 +1,6 @@
----
-id: memory-<task>-<agent>
-type: memory
-owner: <agent-id>
-created: <YYYY-MM-DD>
-revision: 1
-status: draft
-links: <todo, evidence, handoff>
----
+# Memory
+<!-- Agent prompt: Write for a replacement agent. Evidence gives the target revision, check and actual result, including failures. Next gives one action, where to start and the expected signal, or none. Keep only decisions and risks that change that action. Review: Would a new agent know what is verified and what must not be repeated? Update Evidence after checks and review it before handoff. If no test ran, state what you observed and what is pending. Limit 20 lines. -->
 
-# Memory: <task>
+Evidence: <revision, check → actual result, link or gap>
 
-What a new Run needs. Revise in place; do not append a diary.
-
-## Last verified revision
-
-- Revision: <sha or "none yet">
-- Verified by: `<command>` on <YYYY-MM-DD>
-
-## Changes since last run
-
-- <Material change and the revision it landed at>
-
-## Next action
-
-- <The next action, or "None">
-
-## Evidence
-
-- <Link to evidence or `path:line`>
-
-## Risks and open decisions
-
-- <Risk or decision, owner, and status; or "None">
+Next: <first action → expected signal, or none>

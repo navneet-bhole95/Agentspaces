@@ -21,22 +21,20 @@ The parent delegates inside its coding client and hands the child its AgentSpace
 ## Overview and inspection
 
 ```text
-AgentSpaces / All Spaces                       2 checked in · 1 approval due
+AgentSpaces / Recent spaces
 
-  Agent    Space       Task          Status       Last activity
-> ag-014   Helpdesk    Visibility    Approval     Requested scope decision · 2m
-    ag-015 Helpdesk    Visibility    Quiet        Started tests · 6m
+› ▼ helpdesk                                              2m ago
+  ├── ▼ visibility                                        2m ago
+  │   └── 1bdadc21  Claude    Blocked   Waiting for review 2m ago
+  └── ▶ exports              14 agents                   6m ago
+  · billing                  No tasks                    1h ago
 
-  ag-014 · Claude Code · Waiting for decision on supervisor access
-
-Enter Inspect   A Approvals   B Spaces   Q Close
+ ↑↓ Move  Enter Fold  S Spaces  T Tasks  G Agents  R Recent  A Approvals  Q Quit
 ```
 
-Open an explicitly focused row. **Inspect** shows the recorded assignment and status, client and native session reference, approvals, results and capture status. **Open session** uses a verified client link when available. Otherwise show the coding client and session reference so the user can find it there. Esc returns to the previous selection. On narrow terminals, use a two-line row with Space and Task labeled.
+Recent shows five Spaces with small branches expanded. S and T open the full lists with branches folded. G lists agent identities across visible Tasks, including archived agents. Each identity appears once with its current run. Enter toggles a branch, follows a page link or inspects an agent. Esc returns from inspection. Use R to return to Recent.
 
-Label statuses from their evidence. Working and Blocked are observed reports, and Blocked names its reason. Quiet means no fresh activity. Display capture gaps and skip activity guesses when the client gives little telemetry. Closing the tracker leaves the client session as it was.
-
-From a Space, choose a Task explicitly. A Task shows the brief, attached repositories and worktrees, agents, findings and submitted results. An empty overview offers Create Space and Browse Spaces.
+The terminal reads a page of 25 entries per open branch and one extra record to detect the next page. Space and Task summaries use aggregated timestamps and child counts. A collapsed branch needs no individual child records.
 
 ## Approvals and review
 

@@ -12,7 +12,7 @@ On Windows x64, extract the release ZIP and run `.\agentspaces.exe install` in P
 
 **[Create your first Task and open your coding client](docs/USING_AGENTSPACES.md)**. Follow one ticket through setup, registration, review and resuming tomorrow.
 
-[Target V1 developer workflow](docs/DEVELOPER_FLOW.md) · [Capture validation](docs/CAPTURE_VALIDATION.md)
+[Target V1 developer workflow](docs/DEVELOPER_FLOW.md) Â· [Capture validation](docs/CAPTURE_VALIDATION.md)
 
 Read [the documentation index](docs/README.md) for the handoff reading order, project constraints, validation evidence, and prototype entry points.
 
@@ -21,7 +21,7 @@ Read [the documentation index](docs/README.md) for the handoff reading order, pr
 
 ## Run the terminal application
 
-The V1 development branch uses workspace schema 4. Before upgrading an existing workspace, back it up and stop earlier clients. Upgrade the CLI, MCP and watcher together and run `agentspaces --workspace <path> init`. Older binaries cannot open the upgraded database.
+The V1 development branch uses workspace schema 5. Before upgrading an existing workspace, back it up and stop earlier clients. Upgrade the CLI, MCP and watcher together and run `agentspaces --workspace <path> init`. Older binaries cannot open the upgraded database.
 
 Build with `cargo build --locked`. Put the resulting `agentspaces` binary on your PATH, or run it from `target/debug/`. On Windows the executable is `agentspaces.exe`.
 
@@ -57,7 +57,7 @@ If you built the registration-only version, run `agentspaces init` with the same
 
 ### Connect OpenCode
 
-For OpenCode v2, add this entry to the project’s `opencode.json`. Replace the executable and workspace paths with the ones used by your tracker. Then add the startup rule below to the project’s `AGENTS.md`.
+For OpenCode v2, add this entry to the projectâ€™s `opencode.json`. Replace the executable and workspace paths with the ones used by your tracker. Then add the startup rule below to the projectâ€™s `AGENTS.md`.
 
 ```json
 {
@@ -99,9 +99,21 @@ If this session opens inside an AgentSpaces Space or one of its registered workt
 4. When you delegate through the coding client, give the child this startup rule, your AgentSpaces Agent ID, the Space and Task, and its own assignment. The child reads the PACT and registers itself.
 ```
 
-To verify setup, open a fresh session inside the Space and leave the Task unspecified at first. Check for the PACT read in the client trace where available. Then identify the Task and check Bernard for registration under it. [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Claude Code project instructions](https://code.claude.com/docs/en/memory)
+To verify setup, open a fresh session inside the Space and leave the Task unspecified at first. Check for the PACT read in the client trace where available. Then identify the Task and check Bernard for registration under it. [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) Â· [Claude Code project instructions](https://code.claude.com/docs/en/memory)
 
 The [Engineering PACT](instructions/ENGINEERING.md) covers design handoffs, code reuse and verification. A current build installs it during workspace initialization. For an existing workspace, run `agentspaces init` to add the new file, then merge the link and role changes from the current instruction templates into your local copies. Initialization preserves existing instruction edits. [Instruction templates](instructions/)
+
+## Workspace instructions
+
+Run `agentspaces init` once on an existing workspace with this build to add missing
+`AGENTS.md` and `CLAUDE.md` entry files. Existing files are preserved. If yours are
+custom, merge the [startup checklist](templates/workspace-agents.md) yourself.
+Claude Code imports the workspace AGENTS.md from the default CLAUDE.md.
+A nested Git root can hide the workspace rules from a client. Use
+`agentspaces --connect task open <space> <task> --client codex` (or your configured
+AgentSpaces MCP) for server guidance and Task-specific paths on registration.
+The checklist prompts the agent to maintain its documents. It does not block
+completion or verify their contents.
 
 ## Status
 

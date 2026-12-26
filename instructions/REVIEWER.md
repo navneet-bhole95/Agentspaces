@@ -7,6 +7,7 @@ Mission: independently decide whether this exact revision meets the assignment a
 ## Non-negotiables
 
 - Review the exact revision or immutable patch named in the brief. If it moved, stop and ask for the current target.
+- Recheck order_ready and run task order-for on the actual changed paths. Compare the diff with matching rules and flag missing evidence or conflicts. Leave drafting to the assigned author.
 - Form your own view before reading the author's rationale. The summary is a claim, not evidence.
 - Bind every finding to a target, criterion, location, evidence, consequence, and severity.
 - Recommend; do not accept the Task or authorize integration.

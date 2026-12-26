@@ -22,7 +22,7 @@ pub(crate) fn configure(
         "codex" => {
             cmd.arg("-c").arg(format!("mcp_servers.agentspaces.command={}",json!(exe)))
                 .arg("-c").arg(format!("mcp_servers.agentspaces.args={}",json!(args)))
-                .arg("-c").arg(r#"mcp_servers.agentspaces.env_vars=["AGENTSPACES_SPACE","AGENTSPACES_TASK","AGENTSPACES_WORKSPACE","AGENTSPACES_TAKEOVER","AGENTSPACES_LAUNCH"]"#);
+                .arg("-c").arg(r#"mcp_servers.agentspaces.env_vars=["AGENTSPACES_SPACE","AGENTSPACES_TASK","AGENTSPACES_WORKSPACE","AGENTSPACES_TAKEOVER","AGENTSPACES_LAUNCH","AGENTSPACES_CHECKIN","AGENTSPACES_RESUME"]"#);
         }
         "claude" => {
             // Claude command hooks run in a shell. Restrict interpolation to ordinary paths and validated slugs.
@@ -57,6 +57,25 @@ pub(crate) fn configure(
                     obj.is_null() || obj.is_object(),
                     "Expected an OpenCode configuration object"
                 );
+            }
+            // OpenCode stops instruction discovery at the checkout's Git root.
+            // Scope the Task instructions to this launch, preserving user entries.
+            let task_file = b
+                .root()
+                .join("spaces")
+                .join(space)
+                .join("tasks")
+                .join(task)
+                .join("AGENTS.md");
+            let path = local(&task_file)?.replace('\\', "/");
+            if config["instructions"].is_null() {
+                config["instructions"] = json!([]);
+            }
+            let instructions = config["instructions"]
+                .as_array_mut()
+                .context("Expected an OpenCode instructions array")?;
+            if !instructions.iter().any(|item| item.as_str() == Some(&path)) {
+                instructions.push(json!(path));
             }
             config["mcp"]["servers"]["agentspaces"] =
                 json!({"type":"local","command":[exe,"--workspace",ws,"mcp"],"codemode":false});
@@ -129,4 +148,94 @@ pub(crate) fn launched_session(b: &bernard::Bernard) -> Option<(String, String)>
     let record = std::fs::read_to_string(b.root().join(format!(".launch-{nonce}"))).ok()?;
     let (provider, id) = record.strip_suffix('\n')?.split_once(' ')?;
     Some((provider.to_owned(), id.to_owned()))
+}
+
+// A launch-specific receipt prevents unrelated activity from satisfying a
+// missing check-in. It carries only public IDs, never a registration key.
+pub(crate) struct Checkin {
+    receipt: SessionFile,
+}
+impl Checkin {
+    pub fn begin(cmd: &mut Command, b: &bernard::Bernard, resume: Option<&str>) -> Result<Self> {
+        let nonce = uuid::Uuid::new_v4();
+        cmd.env("AGENTSPACES_CHECKIN", nonce.to_string())
+            .env_remove("AGENTSPACES_RESUME");
+        if let Some(id) = resume {
+            cmd.env("AGENTSPACES_RESUME", id);
+        }
+        let path = b.root().join(format!(".checkin-{nonce}"));
+        std::fs::File::create_new(&path)?;
+        Ok(Self {
+            receipt: SessionFile(path),
+        })
+    }
+    pub fn verify(
+        &self,
+        b: &bernard::Bernard,
+        space: &str,
+        task: &str,
+        resume: Option<&str>,
+    ) -> Result<bernard::AgentRow> {
+        let data = std::fs::read_to_string(&self.receipt.0)?;
+        let (agent,run)=data.split_once(' ').context("No confirmed AgentSpaces registration for this launch. Reconnect, call register_agent and resolve any resume choice before working.")?;
+        let row = b
+            .inspect_agent(agent)?
+            .context("Agent is no longer visible")?;
+        ensure!(
+            row.space_slug == space
+                && row.task_slug == task
+                && row.run_id == run
+                && resume.is_none_or(|id| id == agent),
+            "Registration does not match the launched Task or current Run"
+        );
+        Ok(row)
+    }
+}
+
+pub(crate) fn expected_agent(b: &bernard::Bernard) -> Result<Option<String>> {
+    if let Ok(id) = std::env::var("AGENTSPACES_RESUME") {
+        return Ok(Some(id));
+    }
+    let Ok(nonce) = std::env::var("AGENTSPACES_CHECKIN") else {
+        return Ok(None);
+    };
+    let path = b
+        .root()
+        .join(format!(".checkin-{}", uuid::Uuid::parse_str(&nonce)?));
+    ensure!(
+        std::fs::symlink_metadata(&path)?.is_file(),
+        "Invalid launch receipt"
+    );
+    let receipt = std::fs::read_to_string(path)?;
+    Ok(receipt.split_once(' ').map(|(agent, _)| agent.to_string()))
+}
+
+pub(crate) fn acknowledge(b: &bernard::Bernard, r: &bernard::Registration) -> Result<()> {
+    use std::io::Write;
+    let Ok(nonce) = std::env::var("AGENTSPACES_CHECKIN") else {
+        return Ok(());
+    };
+    let expected = std::env::var("AGENTSPACES_RESUME").ok();
+    if r.parent_agent_id.is_some() && expected.as_ref() != Some(&r.agent_id) {
+        return Ok(());
+    }
+    let path = b
+        .root()
+        .join(format!(".checkin-{}", uuid::Uuid::parse_str(&nonce)?));
+    let value = format!("{} {}", r.agent_id, r.run_id);
+    let metadata = std::fs::symlink_metadata(&path)?;
+    ensure!(metadata.is_file(), "Invalid check-in file");
+    let previous = std::fs::read_to_string(&path)?;
+    if previous.is_empty() {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(path)?
+            .write_all(value.as_bytes())?;
+    } else {
+        ensure!(
+            previous == value,
+            "Another Run already checked in on this launch"
+        );
+    }
+    Ok(())
 }

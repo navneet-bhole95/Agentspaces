@@ -1,37 +1,4 @@
----
-id: todo-<task>-<agent>
-type: todo
-owner: <agent-id>
-created: <YYYY-MM-DD>
-revision: 1
-status: draft
-links: <assignment, verification evidence>
----
+# TODO
+<!-- Agent prompt: Use one verifiable action per line. Start with a verb, name the target and end with the observable finish condition. Example: retry export → one file exists. [ ] pending, [>] active (at most one), [!] blocked with reason and owner, [x] checked with evidence. Update on each change. Review: Can someone see the next action and blocker at a glance? Remove diary entries. Limit 28 lines. -->
 
-# TODO: <task>
-
-One slice at a time. The next action is the only line that may be new work.
-
-## Current slice
-
-- [ ] <Step, in order, with its exact file or command target>
-
-## Dependencies and touch limits
-
-- Depends on: <task, decision, or "None">
-- Must not touch: <path or subsystem>
-
-## State
-
-| Step | State | Note |
-| --- | --- | --- |
-| <step> | <pending | in progress | done | blocked> | <one line> |
-
-## Verification
-
-- `<command>` — <what a pass proves>
-
-## Next action
-
-- <The single next action, or "None — ready for review">
-- Blocker: <reason and owner, or "None">
+- [ ] <action and target → observable finish condition>

@@ -39,6 +39,7 @@ impl Bernard {
         files::directory(self.root(), &path, true)?;
         files::directory(self.root(), &path.join("tasks"), true)?;
         create_docs(self, &path)?;
+        crate::workspace::space_entry(self.root(), &path, slug)?;
         let brief =
             include_str!("../../../templates/SPACE.md").replacen("<Project name>", title, 1);
         files::write_new(self.root(), &path.join("SPACE.md"), brief.as_bytes())?;
@@ -98,6 +99,7 @@ impl Bernard {
             );
         }
         files::write_new(self.root(), &path.join("TASK.md"), brief.as_bytes())?;
+        crate::workspace::task_entry(self.root(), &path, &space.slug, slug)?;
         store::sql(connection.execute(
             "UPDATE tasks SET ready_at = ?1 WHERE id = ?2 AND ready_at IS NULL",
             params![now()?, task.id],

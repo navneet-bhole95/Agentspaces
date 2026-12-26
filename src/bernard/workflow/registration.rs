@@ -14,6 +14,22 @@ use crate::{
 
 use super::projects::{resolve_space, resolve_task, validate_slug, validate_text};
 
+// Bound the MCP response without ever presenting a partial policy as complete.
+fn inline_pact(path: &std::path::Path) -> Result<Option<String>> {
+    use std::io::Read;
+    const MAX: usize = 16 * 1024;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take((MAX + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > MAX {
+        return Ok(None);
+    }
+    let text = String::from_utf8(bytes).context("Workspace PACT.md must be UTF-8")?;
+    ensure!(!text.trim().is_empty(), "Workspace PACT.md is empty");
+    Ok(Some(text))
+}
+
 struct Scaffold<'a> {
     space: &'a Space,
     task: &'a Task,
@@ -26,6 +42,37 @@ struct Scaffold<'a> {
 }
 
 impl Bernard {
+    pub fn matches_registration(&self, id: &str, key: &str) -> Result<bool> {
+        let run = agents::run_for_key(&store::connect(self.root())?, &key_hash(key)?)?;
+        let Some(run) = run.filter(|r| r.ready && r.agent_id == id) else {
+            return Ok(false);
+        };
+        Ok(self.inspect_agent(id)?.is_some_and(|a| a.run_id == run.id))
+    }
+
+    /// Derive the visible checkout from the current Run, never from a caller-provided path.
+    pub(crate) fn workflow_agent(&self, run_id: &str, key: &str) -> Result<crate::AgentRow> {
+        let conn = store::connect(self.root())?;
+        let run = agents::run_for_key(&conn, &key_hash(key)?)?
+            .filter(|run| run.ready && run.id == run_id)
+            .context("Run credential does not authorize workflow lookup")?;
+        let agent = self
+            .inspect_agent(&run.agent_id)?
+            .filter(|a| a.run_id == run_id)
+            .context("Workflow lookup requires the current Run")?;
+        Ok(agent)
+    }
+
+    pub fn workflow_for_run(&self, run_id: &str, key: &str) -> Result<serde_json::Value> {
+        let row = self.workflow_agent(run_id, key)?;
+        let workflow = self.agent_workflow(&row.agent_id)?;
+        ensure!(
+            workflow["run_id"] == run_id,
+            "Run changed while loading workflow"
+        );
+        Ok(workflow)
+    }
+
     /// An owner launch may authorize one new Run. Never expose this operation over MCP.
     pub fn issue_takeover(&self, id: &str, client: &str) -> Result<String> {
         ensure!(
@@ -71,8 +118,17 @@ impl Bernard {
 
     pub fn register_with_grant(
         &self,
+        input: RegisterAgent,
+        grant: Option<&str>,
+    ) -> Result<Registration> {
+        self.register_client(input, grant, true)
+    }
+
+    pub fn register_client(
+        &self,
         mut input: RegisterAgent,
         grant: Option<&str>,
+        start_new: bool,
     ) -> Result<Registration> {
         validate_text(&input.activity, 512, "Registration activity")?;
         let role = input.role.as_deref();
@@ -130,7 +186,7 @@ impl Bernard {
                 (_, parent_id) => parent_id == &agent.parent_id,
             };
             let resume_matches = match &input.resume_agent_id {
-                Some(id) => id == &agent.id && run.sequence > 1,
+                Some(id) => id == &agent.id,
                 None => run.sequence == 1,
             };
             let role_matches = role.is_none_or(|role| role == agent.role);
@@ -156,11 +212,11 @@ impl Bernard {
                         .parent_agent_id
                         .as_ref()
                         .is_none_or(|id| Some(id) == agent.parent_id.as_ref()),
-                    "resume cannot change an Agent’s parent"
+                    "resume cannot change an Agentâ€™s parent"
                 );
                 ensure!(
                     role.is_none_or(|role| role == agent.role),
-                    "resume cannot change an Agent’s role"
+                    "resume cannot change an Agentâ€™s role"
                 );
                 if grant.is_none() {
                     let key = input
@@ -171,6 +227,25 @@ impl Bernard {
                 }
                 agent
             } else {
+                if input.parent_agent_id.is_none() && !start_new {
+                    let mut stmt=transaction.prepare("SELECT substr(a.id,1,8),coalesce(r.provider,'unknown'),coalesce(r.status,'pending')
+                        FROM agents a LEFT JOIN runs r ON r.id=a.current_run_id
+                        WHERE a.task_id=?1 AND a.parent_agent_id IS NULL AND a.archived_at IS NULL
+                        ORDER BY r.last_activity_at DESC,a.id LIMIT 8")?;
+                    let options = stmt
+                        .query_map([&task.id], |r| {
+                            Ok(format!(
+                                "{} {} {}",
+                                r.get::<_, String>(0)?,
+                                r.get::<_, String>(1)?,
+                                r.get::<_, String>(2)?
+                            ))
+                        })?
+                        .collect::<rusqlite::Result<Vec<_>>>()?;
+                    if !options.is_empty() {
+                        return Err(BernardError::ResumeChoice(options.join(", ")).into());
+                    }
+                }
                 let role = role.unwrap_or(if task.kind == "discovery" {
                     "planner"
                 } else {
@@ -215,6 +290,8 @@ impl Bernard {
             registration.activity_version = agents::publish_ready(&transaction, &run)?;
             store::commit(transaction)?;
         }
+        self.start_baseline(&registration)?;
+        self.route_orders(&mut registration)?;
         Ok(registration)
     }
 
@@ -247,6 +324,11 @@ impl Bernard {
         ] {
             files::directory(self.root(), directory, false)?;
         }
+        let space_brief_path = space_path.join("SPACE.md");
+        let task_brief_path = task_path.join("TASK.md");
+        for path in [&space_brief_path, &task_brief_path] {
+            files::ordinary_file(self.root(), path, false)?;
+        }
         let pact_path = instructions.join("PACT.md");
         let role_file = match agent.role.as_str() {
             "planner" => "PLANNER.md",
@@ -263,11 +345,24 @@ impl Bernard {
             &qa_path,
             include_bytes!("../../../instructions/QA.md"),
         )?;
+        files::write_new(
+            self.root(),
+            &instructions.join("ORDER-LIFECYCLE.md"),
+            include_bytes!("../../../instructions/ORDER-LIFECYCLE.md"),
+        )?;
         let docs_path = instructions.join("DOCS.md");
-        for path in [&pact_path, &role_path, &workflow_path, &docs_path] {
+        let engineering_path = instructions.join("ENGINEERING.md");
+        for path in [
+            &pact_path,
+            &role_path,
+            &workflow_path,
+            &docs_path,
+            &engineering_path,
+        ] {
             files::ordinary_file(self.root(), path, false)?;
         }
-        let mut repositories = self.task_repositories(&space.id, &task.id)?;
+        let pact_text = inline_pact(&pact_path)?;
+        let repositories = self.task_repositories(&space.id, &task.id)?;
         // Never direct a client to read a draft. task repos exposes authoring destinations.
         let order_candidate = space_path.join("ORDER.md");
         let order_path = if repositories.is_empty()
@@ -277,11 +372,6 @@ impl Bernard {
         } else {
             None
         };
-        for repo in &mut repositories {
-            if repo.approved_revision.is_none() {
-                repo.order_path = None;
-            }
-        }
         for ancestor in ancestors {
             let path = agents.join(agent_component(&ancestor)?);
             files::directory(self.root(), &path, false)?;
@@ -293,14 +383,24 @@ impl Bernard {
         let assignment_path = agent_path.join("ASSIGNMENT.md");
         let todo_path = agent_path.join("TODO.md");
         let memory_path = agent_path.join("MEMORY.md");
-        for path in [&assignment_path, &todo_path, &memory_path] {
+        for (path, template) in [
+            (
+                &assignment_path,
+                include_str!("../../../templates/assignment.md"),
+            ),
+            (&todo_path, include_str!("../../../templates/todo.md")),
+            (&memory_path, include_str!("../../../templates/memory.md")),
+        ] {
             if create {
-                files::create_empty(self.root(), path)?;
+                files::write_new(self.root(), path, template.as_bytes())?;
             } else {
                 files::ordinary_file(self.root(), path, false)?;
             }
         }
+        let document_issues = super::documents::issues(self.root(), &agent_path)?;
         Ok(Registration {
+            document_issues,
+            order_actions: Vec::new(),
             repositories,
             agent_id: agent.id.clone(),
             run_id: run.id.clone(),
@@ -318,15 +418,20 @@ impl Bernard {
             parent_status,
             space_path,
             task_path,
+            space_brief_path,
+            task_brief_path,
             agent_path,
             assignment_path,
             todo_path,
             memory_path,
             pact_path,
+            pact_text,
+            engineering_path,
             role_path,
             workflow_path,
             qa_path,
             docs_path,
+            templates_path: crate::workspace::document_templates(self.root())?,
             order_path,
         })
     }
@@ -362,7 +467,7 @@ impl Bernard {
     }
 }
 
-fn agent_component(id: &str) -> Result<PathBuf> {
+pub(super) fn agent_component(id: &str) -> Result<PathBuf> {
     let uuid = Uuid::parse_str(id).context("invalid stored Agent ID")?;
     ensure!(uuid.to_string() == id, "invalid stored Agent ID format");
     Ok(PathBuf::from(id))

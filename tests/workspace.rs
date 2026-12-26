@@ -46,7 +46,7 @@ fn schema_upgrade_from_v3_preserves_registered_agents() -> Result<()> {
     let upgraded = Bernard::init(dir.path())?;
     assert!(upgraded.inspect_agent(&agent_id)?.is_some());
     let connection = raw(dir.path())?;
-    assert_eq!(schema_version(&connection)?, 4);
+    assert_eq!(schema_version(&connection)?, 5);
 
     // A repeated init on the already-current schema stays idempotent.
     let again = Bernard::init(dir.path())?;
@@ -81,7 +81,7 @@ fn future_schema_version_is_rejected_without_mutation() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let agent_id = registered(dir.path())?;
     let connection = raw(dir.path())?;
-    connection.execute_batch("PRAGMA user_version=5;")?;
+    connection.execute_batch("PRAGMA user_version=6;")?;
     drop(connection);
     let before = state_bytes(dir.path())?;
 
@@ -91,7 +91,7 @@ fn future_schema_version_is_rejected_without_mutation() -> Result<()> {
     assert!(
         error
             .to_string()
-            .contains("unsupported workspace schema version 5")
+            .contains("unsupported workspace schema version 6")
     );
     let error = Bernard::init(dir.path())
         .err()
@@ -99,7 +99,7 @@ fn future_schema_version_is_rejected_without_mutation() -> Result<()> {
     assert!(
         error
             .to_string()
-            .contains("unsupported workspace schema version 5")
+            .contains("unsupported workspace schema version 6")
     );
     assert_eq!(
         before,
@@ -109,7 +109,7 @@ fn future_schema_version_is_rejected_without_mutation() -> Result<()> {
 
     // Recovery: restoring the supported version makes the workspace usable again.
     let connection = raw(dir.path())?;
-    connection.execute_batch("PRAGMA user_version=4;")?;
+    connection.execute_batch("PRAGMA user_version=5;")?;
     drop(connection);
     let tracker = Bernard::open(dir.path())?;
     assert!(tracker.inspect_agent(&agent_id)?.is_some());

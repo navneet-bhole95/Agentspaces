@@ -123,36 +123,6 @@ pub(super) fn footer(frame: &mut ratatui::Frame, area: ratatui::layout::Rect, te
         area,
     );
 }
-fn ordered_rows(rows: Vec<AgentRow>) -> Vec<AgentRow> {
-    fn visit(index: usize, rows: &[AgentRow], seen: &mut [bool], order: &mut Vec<usize>) {
-        if seen[index] {
-            return;
-        }
-        seen[index] = true;
-        order.push(index);
-        for (child, row) in rows.iter().enumerate() {
-            if row.parent_agent_id.as_deref() == Some(rows[index].agent_id.as_str()) {
-                visit(child, rows, seen, order);
-            }
-        }
-    }
-    let mut seen = vec![false; rows.len()];
-    let mut order = Vec::with_capacity(rows.len());
-    for (i, row) in rows.iter().enumerate() {
-        if !row
-            .parent_agent_id
-            .as_ref()
-            .is_some_and(|parent| rows.iter().any(|candidate| &candidate.agent_id == parent))
-        {
-            visit(i, &rows, &mut seen, &mut order);
-        }
-    }
-    for i in 0..rows.len() {
-        visit(i, &rows, &mut seen, &mut order);
-    }
-    order.into_iter().map(|i| rows[i].clone()).collect()
-}
-
 struct ScreenGuard;
 impl Drop for ScreenGuard {
     fn drop(&mut self) {
@@ -166,16 +136,14 @@ pub fn run(bernard: &Bernard) -> Result<()> {
     let _guard = ScreenGuard;
     execute!(stdout(), EnterAlternateScreen)?;
     let mut terminal = Terminal::new(CrosstermBackend::new(stdout()))?;
-    let mut rows = ordered_rows(bernard.overview()?);
-    let mut selection: Option<String> = rows.first().map(|row| row.agent_id.clone());
+    use overview::Mode;
+    let mut tree = overview::Tree::default();
+    tree.refresh(bernard);
     let mut pending = bernard.pending_approval_count()?;
     let mut inspected: Option<String> = None;
     let mut inspected_row: Option<AgentRow> = None;
     let mut last_refresh = Instant::now();
     loop {
-        let selected = selection
-            .as_ref()
-            .and_then(|id| rows.iter().position(|row| &row.agent_id == id));
         terminal.draw(|frame| {
             let area = frame.area();
             let parts = Layout::vertical([
@@ -184,8 +152,9 @@ pub fn run(bernard: &Bernard) -> Result<()> {
                 Constraint::Length(1),
             ])
             .split(area);
-            header(frame, parts[0], "All Spaces", rows.len(), pending);
+
             if let Some(id) = &inspected {
+                header(frame, parts[0], "Agent", 1, pending);
                 let lines = match &inspected_row {
                     Some(row) => inspect::detail(row, bernard),
                     None => vec![format!("Agent {id} is no longer in the overview.")],
@@ -202,13 +171,7 @@ pub fn run(bernard: &Bernard) -> Result<()> {
                     "Esc Back   Q Close   ·   Continue in your coding client",
                 );
             } else {
-                overview::render(frame, parts[1], &rows, selected);
-                let help = if rows.is_empty() {
-                    "No registered agents. A Approvals   Q Close"
-                } else {
-                    "↑/↓ Select   Enter Inspect   A Approvals   Q Close"
-                };
-                footer(frame, parts[2], help);
+                tree.draw(frame, pending);
             }
         })?;
         let timeout = REFRESH.saturating_sub(last_refresh.elapsed());
@@ -226,36 +189,44 @@ pub fn run(bernard: &Bernard) -> Result<()> {
                     if approvals::run(bernard, &mut terminal)? {
                         break;
                     }
-                    rows = ordered_rows(bernard.overview()?);
+
+                    tree.refresh(bernard);
                     pending = bernard.pending_approval_count()?;
                     last_refresh = Instant::now();
                 }
                 KeyCode::Enter if inspected.is_none() => {
-                    inspected = selection.clone();
+                    inspected = tree.enter(bernard);
                     inspected_row = match &inspected {
-                        Some(id) => bernard.inspect_agent(id)?,
+                        Some(id) => bernard.historical_agent(id).ok(),
                         None => None,
                     };
                 }
-                KeyCode::Down | KeyCode::Char('j') if inspected.is_none() && !rows.is_empty() => {
-                    let index = selected.map(|i| (i + 1).min(rows.len() - 1)).unwrap_or(0);
-                    selection = Some(rows[index].agent_id.clone());
+                KeyCode::Down | KeyCode::Char('j') if inspected.is_none() => tree.step(1),
+                KeyCode::Up | KeyCode::Char('k') if inspected.is_none() => tree.step(-1),
+                KeyCode::PageDown if inspected.is_none() => tree.step(10),
+                KeyCode::PageUp if inspected.is_none() => tree.step(-10),
+                KeyCode::Home if inspected.is_none() => tree.step(isize::MIN),
+                KeyCode::End if inspected.is_none() => tree.step(isize::MAX),
+                KeyCode::Char('s' | 'S') if inspected.is_none() => {
+                    tree.switch(bernard, Mode::Spaces)
                 }
-                KeyCode::Up | KeyCode::Char('k') if inspected.is_none() && !rows.is_empty() => {
-                    let index = selected.map(|i| i.saturating_sub(1)).unwrap_or(0);
-                    selection = Some(rows[index].agent_id.clone());
+                KeyCode::Char('t' | 'T') if inspected.is_none() => {
+                    tree.switch(bernard, Mode::Tasks)
+                }
+                KeyCode::Char('g' | 'G') if inspected.is_none() => {
+                    tree.switch(bernard, Mode::Agents)
+                }
+                KeyCode::Char('r' | 'R') | KeyCode::Esc if inspected.is_none() => {
+                    tree.switch(bernard, Mode::Recent)
                 }
                 _ => {}
             }
         }
         if last_refresh.elapsed() >= REFRESH {
-            rows = ordered_rows(bernard.overview()?);
-            pending = bernard.pending_approval_count()?;
-            if selection.is_none() {
-                selection = rows.first().map(|row| row.agent_id.clone());
-            }
+            tree.refresh(bernard);
+            pending = bernard.pending_approval_count().unwrap_or(pending);
             inspected_row = match &inspected {
-                Some(id) => bernard.inspect_agent(id)?,
+                Some(id) => bernard.historical_agent(id).ok(),
                 None => None,
             };
             last_refresh = Instant::now();
